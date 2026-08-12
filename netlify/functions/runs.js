@@ -1,0 +1,287 @@
+import { getStore } from "@netlify/blobs";
+
+// All Daily Bread data lives under a single blob key as JSON.
+// Shape: { nextId, sessions:[{
+//   id, tier: "open"|"blackcode", date, start_time, end_time, location,
+//   court_hire, admin_fee, code (blackcode only), max_teams, max_players_per_team,
+//   pot_visible,
+//   teams:[{id,name,captain_name,captain_mobile,players:[{name}],payment_status,
+//           amount_paid,is_auto_grouped,agreement,created_at}],
+//   free_agents:[{id,name,mobile,payment_status,amount_paid,agreement,created_at}],
+//   created_at
+// }] }
+
+const STORE = "dailybread";
+const KEY = "runs";
+const DEFAULT_ADMIN_FEE = 50;
+const PRICE_PER_HEAD = { open: 12, blackcode: 20 };
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function defaultData() {
+  return { nextId: 1, sessions: [] };
+}
+
+async function loadData(store) {
+  const existing = await store.get(KEY, { type: "json" });
+  if (existing && existing.sessions) return existing;
+  const seed = defaultData();
+  await store.setJSON(KEY, seed);
+  return seed;
+}
+async function saveData(store, data) {
+  await store.setJSON(KEY, data);
+}
+function newId(data) {
+  const id = data.nextId || 1;
+  data.nextId = id + 1;
+  return id;
+}
+function findSession(data, id) {
+  return data.sessions.find((s) => s.id === id) || null;
+}
+
+// Total players currently confirmed (paid) in a session, across teams + free agents.
+function playerCount(session) {
+  const inTeams = session.teams.reduce((sum, t) => sum + (t.players?.length || 0), 0);
+  const agents = (session.free_agents || []).filter((a) => a.payment_status === "paid").length;
+  return inTeams + agents;
+}
+function capacity(session) {
+  return (session.max_teams || 5) * (session.max_players_per_team || 7);
+}
+
+// Prize pot math for Code Black: total collected (per-head price × paid players)
+// minus court hire minus the flat admin fee. Never negative.
+function calcPot(session) {
+  if (session.tier !== "blackcode") return null;
+  const paidPlayers = playerCount(session);
+  const collected = paidPlayers * PRICE_PER_HEAD.blackcode;
+  const pot = collected - (Number(session.court_hire) || 0) - (Number(session.admin_fee) || DEFAULT_ADMIN_FEE);
+  return Math.max(0, Math.round(pot * 100) / 100);
+}
+
+// Public-safe session view. Code Black sessions never leak their access code,
+// and the venue location is only included once a team/agent has actually paid
+// for that specific booking (checked separately at booking-confirmation time) —
+// here we simply never include location for blackcode in the general listing,
+// since address reveal happens via the confirmation response, not the list.
+function publicSession(session) {
+  const paidPlayers = playerCount(session);
+  const cap = capacity(session);
+  const base = {
+    id: session.id, tier: session.tier, date: session.date,
+    start_time: session.start_time, end_time: session.end_time,
+    court_hire: session.court_hire, admin_fee: session.admin_fee || DEFAULT_ADMIN_FEE,
+    max_teams: session.max_teams || 5, max_players_per_team: session.max_players_per_team || 7,
+    teams_count: session.teams.length,
+    players_count: paidPlayers,
+    capacity: cap,
+    remaining: Math.max(0, cap - paidPlayers),
+    full: paidPlayers >= cap,
+    price_per_head: PRICE_PER_HEAD[session.tier] || PRICE_PER_HEAD.open,
+  };
+  if (session.tier === "blackcode") {
+    base.pot_visible = !!session.pot_visible;
+    base.pot = session.pot_visible ? calcPot(session) : null;
+    // Location is intentionally withheld for Code Black in the public list —
+    // it's only ever returned directly to someone who has just paid, via the
+    // booking-confirmation response, never through the general session list.
+  } else {
+    base.location = session.location || "";
+  }
+  return base;
+}
+
+function publicAdminSession(session) {
+  return {
+    ...publicSession(session),
+    location: session.location || "",
+    code: session.tier === "blackcode" ? (session.code || "") : undefined,
+    pot: calcPot(session),
+    teams: session.teams.map((t) => ({
+      id: t.id, name: t.name, captain_name: t.captain_name, captain_mobile: t.captain_mobile,
+      player_count: t.players?.length || 0, payment_status: t.payment_status,
+      amount_paid: t.amount_paid || 0, is_auto_grouped: !!t.is_auto_grouped,
+      players: t.players || [],
+    })),
+    free_agents: (session.free_agents || []).map((a) => ({
+      id: a.id, name: a.name, mobile: a.mobile, payment_status: a.payment_status,
+      amount_paid: a.amount_paid || 0,
+    })),
+  };
+}
+
+export default async (req) => {
+  const url = new URL(req.url);
+  const action = url.searchParams.get("action") || "";
+  const store = getStore(STORE);
+
+  try {
+    const data = await loadData(store);
+
+    if (req.method === "GET") {
+      if (action === "admin-list") {
+        const adminKey = req.headers.get("x-admin-key") || "";
+        if (adminKey !== (process.env.ADMIN_KEY || "cookout"))
+          return json({ ok: false, error: "unauthorized" }, 401);
+        return json({ ok: true, sessions: data.sessions.map(publicAdminSession) });
+      }
+      return json({ ok: true, sessions: data.sessions.map(publicSession) });
+    }
+
+    if (req.method === "POST") {
+      const body = await req.json().catch(() => ({}));
+
+      // ---- Public: check a Code Black code before showing the booking form ----
+      if (action === "check-code") {
+        const { sessionId, code } = body;
+        const session = findSession(data, sessionId);
+        if (!session || session.tier !== "blackcode")
+          return json({ ok: false, error: "Session not found." }, 404);
+        if (!code || code.trim() !== (session.code || "").trim())
+          return json({ ok: false, error: "Invalid access code." }, 403);
+        return json({ ok: true });
+      }
+
+      // ---- Public: verify capacity before sending someone to Stripe ----
+      if (action === "check-availability") {
+        const { sessionId, playerCount: wantCount } = body;
+        const session = findSession(data, sessionId);
+        if (!session) return json({ ok: false, error: "Session not found." }, 404);
+        const remaining = capacity(session) - playerCount(session);
+        return json({ ok: true, available: remaining >= (Number(wantCount) || 1), remaining });
+      }
+
+      // ---- ADMIN actions ----
+      const adminKey = req.headers.get("x-admin-key") || "";
+      const isAdmin = adminKey === (process.env.ADMIN_KEY || "cookout");
+      const denied = () => json({ ok: false, error: "unauthorized" }, 401);
+
+      if (action === "admin-create-session") {
+        if (!isAdmin) return denied();
+        const { tier, date, start_time, end_time, location, court_hire, admin_fee, code, max_teams, max_players_per_team } = body;
+        if (!tier || !date || !start_time || !end_time)
+          return json({ ok: false, error: "Missing session details." }, 400);
+        if (tier === "blackcode" && !code?.trim())
+          return json({ ok: false, error: "Code Black sessions require an access code." }, 400);
+        const session = {
+          id: newId(data), tier, date, start_time, end_time,
+          location: location || "", court_hire: Number(court_hire) || 0,
+          admin_fee: admin_fee != null ? Number(admin_fee) : DEFAULT_ADMIN_FEE,
+          code: tier === "blackcode" ? code.trim() : "",
+          max_teams: Number(max_teams) || 5,
+          max_players_per_team: Number(max_players_per_team) || 7,
+          pot_visible: false,
+          teams: [], free_agents: [],
+          created_at: new Date().toISOString(),
+        };
+        data.sessions.push(session);
+        await saveData(store, data);
+        return json({ ok: true, session: publicAdminSession(session) });
+      }
+
+      if (action === "admin-update-session") {
+        if (!isAdmin) return denied();
+        const { id, court_hire, admin_fee, location, code, max_teams, max_players_per_team, pot_visible } = body;
+        const session = findSession(data, id);
+        if (!session) return json({ ok: false, error: "Session not found." }, 404);
+        if (court_hire != null) session.court_hire = Number(court_hire) || 0;
+        if (admin_fee != null) session.admin_fee = Number(admin_fee) || 0;
+        if (location != null) session.location = location;
+        if (code != null && session.tier === "blackcode") session.code = code.trim();
+        if (max_teams != null) session.max_teams = Number(max_teams) || 5;
+        if (max_players_per_team != null) session.max_players_per_team = Number(max_players_per_team) || 7;
+        if (pot_visible != null) session.pot_visible = !!pot_visible;
+        await saveData(store, data);
+        return json({ ok: true, session: publicAdminSession(session) });
+      }
+
+      if (action === "admin-delete-session") {
+        if (!isAdmin) return denied();
+        data.sessions = data.sessions.filter((s) => s.id !== body.id);
+        await saveData(store, data);
+        return json({ ok: true });
+      }
+
+      if (action === "admin-set-payment") {
+        if (!isAdmin) return denied();
+        const { sessionId, teamId, freeAgentId, status } = body;
+        const session = findSession(data, sessionId);
+        if (!session) return json({ ok: false, error: "Session not found." }, 404);
+        if (teamId) {
+          const t = session.teams.find((tt) => tt.id === teamId);
+          if (t) t.payment_status = status;
+        } else if (freeAgentId) {
+          const a = (session.free_agents || []).find((aa) => aa.id === freeAgentId);
+          if (a) a.payment_status = status;
+        }
+        await saveData(store, data);
+        return json({ ok: true });
+      }
+
+      if (action === "admin-move-team") {
+        if (!isAdmin) return denied();
+        const { fromSessionId, teamId, toSessionId } = body;
+        const fromSession = findSession(data, fromSessionId);
+        const toSession = findSession(data, toSessionId);
+        if (!fromSession || !toSession) return json({ ok: false, error: "Session not found." }, 404);
+        const idx = fromSession.teams.findIndex((t) => t.id === teamId);
+        if (idx === -1) return json({ ok: false, error: "Team not found." }, 404);
+        const team = fromSession.teams[idx];
+        const destRemaining = capacity(toSession) - playerCount(toSession);
+        if (destRemaining < (team.players?.length || 0))
+          return json({ ok: false, error: "Not enough room in the destination session." }, 400);
+        fromSession.teams.splice(idx, 1);
+        toSession.teams.push(team);
+        await saveData(store, data);
+        return json({ ok: true });
+      }
+
+      if (action === "admin-delete-team") {
+        if (!isAdmin) return denied();
+        const { sessionId, teamId } = body;
+        const session = findSession(data, sessionId);
+        if (!session) return json({ ok: false, error: "Session not found." }, 404);
+        session.teams = session.teams.filter((t) => t.id !== teamId);
+        await saveData(store, data);
+        return json({ ok: true });
+      }
+
+      if (action === "admin-export-csv") {
+        if (!isAdmin) return denied();
+        const session = findSession(data, body.id);
+        if (!session) return json({ ok: false, error: "Session not found." }, 404);
+        const rows = [];
+        for (const t of session.teams) {
+          for (const p of t.players || []) {
+            rows.push({
+              team: t.name, player: p.name, captain: t.captain_name, mobile: t.captain_mobile,
+              payment_status: t.payment_status, amount_paid: t.amount_paid || 0,
+            });
+          }
+        }
+        for (const a of session.free_agents || []) {
+          rows.push({
+            team: "(free agent)", player: a.name, captain: a.name, mobile: a.mobile,
+            payment_status: a.payment_status, amount_paid: a.amount_paid || 0,
+          });
+        }
+        return json({ ok: true, rows });
+      }
+
+      return json({ ok: false, error: "Unknown action." }, 400);
+    }
+
+    return json({ ok: false, error: "Method not allowed." }, 405);
+  } catch (e) {
+    return json({ ok: false, error: String(e.message || e) }, 500);
+  }
+};
+
+export const config = { path: "/api/runs" };

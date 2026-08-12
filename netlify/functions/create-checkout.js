@@ -1,0 +1,132 @@
+import Stripe from "stripe";
+import { getStore } from "@netlify/blobs";
+
+const STORE = "dailybread";
+const KEY = "runs";
+const PRICE_PER_HEAD = { open: 12, blackcode: 20 };
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function findSession(data, id) {
+  return data.sessions.find((s) => s.id === id) || null;
+}
+function playerCount(session) {
+  const inTeams = session.teams.reduce((sum, t) => sum + (t.players?.length || 0), 0);
+  const agents = (session.free_agents || []).filter((a) => a.payment_status === "paid").length;
+  return inTeams + agents;
+}
+function capacity(session) {
+  return (session.max_teams || 5) * (session.max_players_per_team || 7);
+}
+
+export default async (req) => {
+  if (req.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
+
+  const secret = process.env.STRIPE_SECRET_KEY;
+  if (!secret) return json({ ok: false, error: "Payments not configured." }, 500);
+
+  try {
+    const body = await req.json().catch(() => ({}));
+    const {
+      sessionId, bookingType, // "team" | "agent"
+      teamName, captainName, captainMobile, players, // team booking
+      agentName, agentMobile, // free agent booking
+      code, // Code Black access code, required for blackcode sessions
+      agreed, mediaConsent,
+    } = body;
+
+    if (!sessionId || !bookingType)
+      return json({ ok: false, error: "Missing booking details." }, 400);
+    if (!agreed)
+      return json({ ok: false, error: "You must agree to the Terms & Conditions to book." }, 400);
+
+    const store = getStore(STORE);
+    const data = await store.get(KEY, { type: "json" });
+    if (!data) return json({ ok: false, error: "No sessions." }, 404);
+    const session = findSession(data, sessionId);
+    if (!session) return json({ ok: false, error: "Session not found." }, 404);
+
+    if (session.tier === "blackcode") {
+      if (!code || code.trim() !== (session.code || "").trim())
+        return json({ ok: false, error: "Invalid or missing access code." }, 403);
+    }
+
+    const pricePerHead = PRICE_PER_HEAD[session.tier] || PRICE_PER_HEAD.open;
+    let headCount, description, metaExtra;
+
+    if (bookingType === "team") {
+      const list = (players || []).map((p) => (p || "").trim()).filter(Boolean);
+      if (!teamName?.trim() || !captainName?.trim() || !captainMobile?.trim() || !list.length)
+        return json({ ok: false, error: "Team name, captain details, and at least one player are required." }, 400);
+      if (list.length > (session.max_players_per_team || 7))
+        return json({ ok: false, error: `Teams can have at most ${session.max_players_per_team || 7} players.` }, 400);
+      headCount = list.length;
+      description = `${teamName.trim()} — ${headCount} player${headCount === 1 ? "" : "s"}`;
+      metaExtra = {
+        bookingType: "team",
+        teamName: teamName.trim(), captainName: captainName.trim(), captainMobile: captainMobile.trim(),
+        players: JSON.stringify(list),
+      };
+    } else if (bookingType === "agent") {
+      if (!agentName?.trim() || !agentMobile?.trim())
+        return json({ ok: false, error: "Name and mobile are required." }, 400);
+      headCount = 1;
+      description = `Free agent — ${agentName.trim()}`;
+      metaExtra = {
+        bookingType: "agent",
+        agentName: agentName.trim(), agentMobile: agentMobile.trim(),
+      };
+    } else {
+      return json({ ok: false, error: "Unknown booking type." }, 400);
+    }
+
+    // Re-check capacity right before charging — the page may be stale.
+    const remaining = capacity(session) - playerCount(session);
+    if (remaining < headCount)
+      return json({ ok: false, error: "Not enough spots left for this booking. Please refresh and try again." }, 400);
+
+    const stripe = new Stripe(secret);
+    const origin = req.headers.get("origin") || `https://${req.headers.get("host")}`;
+    const amount = headCount * pricePerHead;
+
+    const checkoutSession = await stripe.checkout.sessions.create({
+      mode: "payment",
+      payment_method_types: ["card"],
+      allow_promotion_codes: true,
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: "aud",
+            unit_amount: Math.round(amount * 100),
+            product_data: {
+              name: `The Daily Bread — ${session.tier === "blackcode" ? "Code Black" : "Open Run"} · ${session.date}`,
+              description,
+            },
+          },
+        },
+      ],
+      // Nothing is written to the schedule until the webhook confirms this
+      // payment — so there's no risk of a paid-but-unconfirmed gap.
+      metadata: {
+        sessionId: String(sessionId),
+        agreed: "1",
+        mediaConsent: mediaConsent ? "1" : "0",
+        ...metaExtra,
+      },
+      success_url: `${origin}/?paid=1`,
+      cancel_url: `${origin}/?paid=0`,
+    });
+
+    return json({ ok: true, url: checkoutSession.url });
+  } catch (e) {
+    return json({ ok: false, error: String(e.message || e) }, 500);
+  }
+};
+
+export const config = { path: "/api/create-checkout" };

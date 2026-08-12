@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TDB Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0d0d0d;--panel:#171717;--line:#2a2a2a;--grey:#9a9a9a;--white:#fdebdd;--orange:#ef5236;--silver:#c9c9c9;--green:#3ecf6e;--black:#0a0a0a;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--white);font-family:'Archivo',sans-serif;}
+  .wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px;}
+  h1{font-family:'Anton';font-size:22px;text-transform:uppercase;letter-spacing:.5px;margin:0 0 16px;}
+  .gate{max-width:320px;margin:80px auto;text-align:center;}
+  .gate input{width:100%;background:var(--panel);border:1px solid var(--line);color:#fff;padding:12px;border-radius:8px;font-size:15px;margin:12px 0;}
+  .gate button{width:100%;background:var(--orange);color:#0d0d0d;border:none;font-family:'Anton';font-size:13px;letter-spacing:1px;text-transform:uppercase;padding:13px;border-radius:8px;cursor:pointer;}
+  .err{color:var(--orange);font-size:12.5px;min-height:16px;}
+  .util{font-family:'Anton';font-size:12px;letter-spacing:1px;text-transform:uppercase;background:var(--panel);border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:6px;cursor:pointer;}
+  .util.small{padding:7px 12px;font-size:10.5px;}
+  .bar{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap;}
+  .create-panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:20px;}
+  .create-panel h3{font-family:'Anton';font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--orange);margin:0 0 12px;}
+  .cp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;}
+  .cp-grid label{font-size:11px;color:var(--grey);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px;}
+  .cp-grid input,.cp-grid select{width:100%;background:var(--black);border:1px solid var(--line);color:#fff;padding:9px 10px;border-radius:6px;font-size:13.5px;}
+  .cp-actions{margin-top:14px;}
+  .session-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px;}
+  .session-card.blackcode{background:linear-gradient(160deg,#0a0a0a,#1a1a1a);border-color:#3a3a3a;}
+  .sc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .sc-title{font-family:'Anton';font-size:16px;text-transform:uppercase;}
+  .sc-meta{color:var(--grey);font-size:12px;margin-top:3px;}
+  .sc-tier{font-family:'Anton';font-size:10.5px;padding:5px 10px;border-radius:20px;white-space:nowrap;}
+  .sc-tier.open{background:rgba(239,82,54,.15);color:var(--orange);}
+  .sc-tier.blackcode{background:rgba(201,201,201,.12);color:var(--silver);border:1px solid rgba(201,201,201,.3);}
+  .sc-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;}
+  .sc-field{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--grey);}
+  .sc-field input{width:70px;background:var(--black);border:1px solid var(--line);color:#fff;padding:6px 8px;border-radius:5px;font-size:12.5px;}
+  .sc-field input.wide{width:140px;}
+  .pot-line{margin-top:10px;font-size:13px;color:var(--silver);}
+  .pot-toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--grey);cursor:pointer;}
+  .pot-toggle input{width:15px;height:15px;accent-color:var(--silver);cursor:pointer;}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12.5px;}
+  th{text-align:left;color:var(--grey);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;padding:6px 8px;border-bottom:1px solid var(--line);}
+  td{padding:8px;border-bottom:1px solid #1e1e1e;}
+  .pbtn{font-family:'Anton';font-size:10px;padding:5px 9px;border-radius:5px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--grey);}
+  .pbtn.paid{background:rgba(62,207,110,.15);color:var(--green);border-color:var(--green);}
+  .pbtn.unpaid{background:rgba(239,82,54,.15);color:var(--orange);border-color:var(--orange);}
+  .movebtn,.delbtn{font-family:'Anton';font-size:10px;letter-spacing:.5px;text-transform:uppercase;padding:6px 9px;border-radius:5px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--grey);margin-right:6px;}
+  .movebtn:hover,.delbtn:hover{border-color:var(--orange);color:var(--orange);}
+  .badge-agent{font-size:10px;background:rgba(239,82,54,.15);color:var(--orange);padding:2px 7px;border-radius:10px;margin-left:6px;}
+  .empty-row{color:var(--grey);font-size:12px;padding:10px;text-align:center;}
+  .del-session{color:var(--orange);cursor:pointer;text-decoration:underline;font-size:12px;}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:#1c1c1c;border:1px solid var(--line);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;z-index:200;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #moveov{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:300;padding:20px;}
+  .move-box{background:#141414;border:1px solid var(--line);border-radius:12px;padding:20px;max-width:380px;width:100%;}
+  .move-box select{width:100%;background:var(--black);border:1px solid var(--line);color:#fff;padding:10px;border-radius:6px;margin:12px 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="gate" id="gate">
+    <h1>TDB Admin</h1>
+    <input id="gate-key" type="password" placeholder="Admin key">
+    <div class="err" id="gate-err"></div>
+    <button id="enter">Enter</button>
+  </div>
+
+  <div id="app" style="display:none;">
+    <h1>The Daily Bread — Admin</h1>
+
+    <div class="create-panel">
+      <h3>New Session</h3>
+      <div class="cp-grid">
+        <div><label>Tier</label>
+          <select id="cp-tier">
+            <option value="open">Open Scrimmage — $12/head</option>
+            <option value="blackcode">Code Black — $20/head</option>
+          </select>
+        </div>
+        <div><label>Access Code (Code Black only)</label><input id="cp-code" type="text" placeholder="e.g. BLACKOUT26"></div>
+        <div><label>Date</label><input id="cp-date" type="date"></div>
+        <div><label>Start Time</label><input id="cp-start" type="text" placeholder="7:00 PM"></div>
+        <div><label>End Time</label><input id="cp-end" type="text" placeholder="9:00 PM"></div>
+        <div><label>Location</label><input id="cp-loc" type="text" placeholder="Court address (hidden for Code Black until paid)"></div>
+        <div><label>Court Hire ($)</label><input id="cp-hire" type="number" min="0" step="0.01" value="70"></div>
+        <div><label>Admin Fee ($, flat)</label><input id="cp-fee" type="number" min="0" step="0.01" value="50"></div>
+        <div><label>Max Teams</label><input id="cp-maxteams" type="number" min="1" value="5"></div>
+        <div><label>Max Players Per Team</label><input id="cp-maxplayers" type="number" min="1" value="7"></div>
+      </div>
+      <div class="cp-actions"><button class="util" id="cp-create">Create Session</button></div>
+    </div>
+
+    <div id="sessionlist"><div class="empty-row">Loading…</div></div>
+
+    <div class="bar">
+      <button class="util" id="refresh">Refresh</button>
+      <button class="util" id="copylink">Copy Customer Link</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API="/api/runs";
+let KEY="", SESSIONS=[];
+
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("show");clearTimeout(window._t);window._t=setTimeout(()=>el.classList.remove("show"),1400);}
+async function api(action,body){
+  const isGet=(action==="admin-list"||!action);
+  const r=await fetch(API+(action?"?action="+action:""),{
+    method:isGet?"GET":"POST",
+    headers:{"content-type":"application/json","x-admin-key":KEY},
+    body:isGet?undefined:JSON.stringify(body||{})
+  });
+  return r.json();
+}
+async function load(){
+  const url=API+"?action=admin-list";
+  const r=await fetch(url,{headers:{"x-admin-key":KEY}}).then(x=>x.json());
+  SESSIONS=r.sessions||[];
+  render();
+}
+
+document.getElementById("enter").onclick=async()=>{
+  KEY=document.getElementById("gate-key").value.trim();
+  const err=document.getElementById("gate-err");
+  try{
+    const r=await fetch(API+"?action=admin-list",{headers:{"x-admin-key":KEY}}).then(x=>x.json());
+    if(!r.ok){err.textContent="Wrong admin key.";return;}
+    SESSIONS=r.sessions||[];
+    document.getElementById("gate").style.display="none";
+    document.getElementById("app").style.display="block";
+    render();
+  }catch(e){err.textContent="Couldn't connect. Try again.";}
+};
+
+function fmtDate(s){if(!s)return"";const d=new Date(s+"T00:00:00");return d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"});}
+
+document.getElementById("cp-create").onclick=async()=>{
+  const tier=document.getElementById("cp-tier").value;
+  const code=document.getElementById("cp-code").value.trim();
+  const date=document.getElementById("cp-date").value;
+  const start_time=document.getElementById("cp-start").value.trim();
+  const end_time=document.getElementById("cp-end").value.trim();
+  const location=document.getElementById("cp-loc").value.trim();
+  const court_hire=+document.getElementById("cp-hire").value||0;
+  const admin_fee=+document.getElementById("cp-fee").value||0;
+  const max_teams=+document.getElementById("cp-maxteams").value||5;
+  const max_players_per_team=+document.getElementById("cp-maxplayers").value||7;
+  if(!date||!start_time||!end_time){alert("Please fill in date and times.");return;}
+  if(tier==="blackcode"&&!code){alert("Code Black sessions need an access code.");return;}
+  const r=await api("admin-create-session",{tier,code,date,start_time,end_time,location,court_hire,admin_fee,max_teams,max_players_per_team});
+  if(r.ok){toast("Session created");load();}
+  else alert(r.error||"Couldn't create session.");
+};
+
+function render(){
+  const cont=document.getElementById("sessionlist");
+  if(!SESSIONS.length){cont.innerHTML='<div class="empty-row">No sessions yet.</div>';return;}
+  cont.innerHTML=SESSIONS.map(s=>{
+    const bc=s.tier==="blackcode";
+    const teamRows=s.teams.map(t=>`<tr>
+        <td>${t.name}${t.is_auto_grouped?'<span class="badge-agent">AUTO</span>':''}</td>
+        <td>${t.captain_name}</td>
+        <td>${t.captain_mobile}</td>
+        <td>${t.player_count}</td>
+        <td>$${Number(t.amount_paid).toFixed(2)}</td>
+        <td><button class="pbtn ${t.payment_status}" data-tpay="${t.id}" data-sid="${s.id}" data-cur="${t.payment_status}">${t.payment_status==='paid'?'Paid':'Unpaid'}</button></td>
+        <td><button class="movebtn" data-move="${t.id}" data-sid="${s.id}" data-mname="${t.name}">Move</button><button class="delbtn" data-del="${t.id}" data-sid="${s.id}">Delete</button></td>
+      </tr>`).join("");
+    const agentRows=(s.free_agents||[]).map(a=>`<tr>
+        <td>(unassigned free agent)</td>
+        <td>${a.name}</td>
+        <td>${a.mobile}</td>
+        <td>1</td>
+        <td>$${Number(a.amount_paid).toFixed(2)}</td>
+        <td><button class="pbtn ${a.payment_status}" data-apay="${a.id}" data-sid="${s.id}" data-cur="${a.payment_status}">${a.payment_status==='paid'?'Paid':'Unpaid'}</button></td>
+        <td>—</td>
+      </tr>`).join("");
+    const rows=teamRows+agentRows;
+    return `<div class="session-card ${bc?'blackcode':''}">
+      <div class="sc-head">
+        <div>
+          <div class="sc-title">${fmtDate(s.date)} · ${s.start_time}–${s.end_time}</div>
+          <div class="sc-meta">${s.players_count}/${s.capacity} players · ${s.teams_count} team${s.teams_count===1?'':'s'}${bc?' · code: '+s.code:''}</div>
+        </div>
+        <div class="sc-tier ${bc?'blackcode':'open'}">${bc?'CODE BLACK':'OPEN'}</div>
+      </div>
+      <div class="sc-row">
+        <div class="sc-field">Location <input class="wide" data-loc="${s.id}" value="${s.location||''}"></div>
+        <div class="sc-field">Court Hire $<input data-hire="${s.id}" value="${s.court_hire}"></div>
+        <div class="sc-field">Admin Fee $<input data-fee="${s.id}" value="${s.admin_fee}"></div>
+        <div class="sc-field">Max Teams <input data-maxteams="${s.id}" value="${s.max_teams}"></div>
+        <div class="sc-field">Per Team <input data-maxplayers="${s.id}" value="${s.max_players_per_team}"></div>
+      </div>
+      ${bc?`<div class="pot-line">Live Pot: <b>$${Number(s.pot).toFixed(2)}</b> (based on ${s.players_count} paid players − $${s.court_hire} court − $${s.admin_fee} admin)</div>
+      <label class="pot-toggle" style="margin-top:8px;"><input type="checkbox" data-potvis="${s.id}" ${s.pot_visible?'checked':''}> Show pot total to paid entrants</label>`:''}
+      <table><thead><tr><th>Team</th><th>Captain</th><th>Mobile</th><th>Players</th><th>Paid</th><th>Status</th><th></th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="7" class="empty-row">No teams or players yet</td></tr>'}</tbody></table>
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
+        <span class="del-session" data-delsession="${s.id}">Delete Session</span>
+        <button class="util small" data-exportcsv="${s.id}">Export CSV</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  // bind session field edits (autosave on change)
+  cont.querySelectorAll("[data-loc]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.loc,{location:e.target.value}));
+  cont.querySelectorAll("[data-hire]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.hire,{court_hire:+e.target.value||0}));
+  cont.querySelectorAll("[data-fee]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.fee,{admin_fee:+e.target.value||0}));
+  cont.querySelectorAll("[data-maxteams]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.maxteams,{max_teams:+e.target.value||5}));
+  cont.querySelectorAll("[data-maxplayers]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.maxplayers,{max_players_per_team:+e.target.value||7}));
+  cont.querySelectorAll("[data-potvis]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.potvis,{pot_visible:e.target.checked}));
+
+  cont.querySelectorAll("[data-tpay]").forEach(b=>b.onclick=async()=>{
+    const next=b.dataset.cur==="paid"?"unpaid":"paid";
+    await api("admin-set-payment",{sessionId:+b.dataset.sid,teamId:+b.dataset.tpay,status:next});
+    load();
+  });
+  cont.querySelectorAll("[data-apay]").forEach(b=>b.onclick=async()=>{
+    const next=b.dataset.cur==="paid"?"unpaid":"paid";
+    await api("admin-set-payment",{sessionId:+b.dataset.sid,freeAgentId:+b.dataset.apay,status:next});
+    load();
+  });
+  cont.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this team?"))return;
+    await api("admin-delete-team",{sessionId:+b.dataset.sid,teamId:+b.dataset.del});
+    load();
+  });
+  cont.querySelectorAll("[data-delsession]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this entire session? This removes all teams and bookings."))return;
+    await api("admin-delete-session",{id:+b.dataset.delsession});
+    load();
+  });
+  cont.querySelectorAll("[data-exportcsv]").forEach(b=>b.onclick=async()=>{
+    const r=await api("admin-export-csv",{id:+b.dataset.exportcsv});
+    if(!r.ok){toast(r.error||"Couldn't export.");return;}
+    const cols=["team","player","captain","mobile","payment_status","amount_paid"];
+    const esc=v=>{const s=(v===undefined||v===null)?"":String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+    const csv=[cols.join(",")].concat(r.rows.map(row=>cols.map(c=>esc(row[c])).join(","))).join("\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;a.download="daily-bread-session-"+b.dataset.exportcsv+".csv";
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+  cont.querySelectorAll("[data-move]").forEach(b=>b.onclick=()=>openMove(+b.dataset.move,+b.dataset.sid,b.dataset.mname));
+}
+
+async function saveSession(id,fields){
+  await api("admin-update-session",{id:+id,...fields});
+  toast("Saved");
+  load();
+}
+
+function openMove(teamId,fromSessionId,name){
+  const ov=document.createElement("div");
+  ov.id="moveov";
+  const otherSessions=SESSIONS.filter(s=>s.id!==fromSessionId);
+  ov.innerHTML=`<div class="move-box">
+    <h3 style="font-family:'Anton';font-size:15px;text-transform:uppercase;margin:0 0 4px;">Move ${name}</h3>
+    <div style="color:var(--grey);font-size:12px;">Move this team to another session</div>
+    <select id="move-target">
+      <option value="">Select session…</option>
+      ${otherSessions.map(s=>`<option value="${s.id}">${fmtDate(s.date)} · ${s.start_time} · ${s.tier==='blackcode'?'Code Black':'Open'} (${s.remaining} spots left)</option>`).join("")}
+    </select>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="util small" id="move-cancel" style="flex:1;">Cancel</button>
+      <button class="util small" id="move-confirm" style="flex:1;background:var(--orange);color:#0d0d0d;">Move</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  document.getElementById("move-cancel").onclick=()=>ov.remove();
+  document.getElementById("move-confirm").onclick=async()=>{
+    const toSessionId=+document.getElementById("move-target").value;
+    if(!toSessionId){alert("Select a destination session.");return;}
+    const r=await api("admin-move-team",{fromSessionId,teamId,toSessionId});
+    if(r.ok){ov.remove();toast("Team moved");load();}
+    else alert(r.error||"Couldn't move team.");
+  };
+}
+
+document.getElementById("refresh").onclick=load;
+document.getElementById("copylink").onclick=()=>{const url=location.origin+"/";navigator.clipboard.writeText(url).then(()=>toast("Customer link copied"));};
+</script>
+</body>
+</html>

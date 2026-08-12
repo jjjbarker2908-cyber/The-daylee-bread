@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE DAILY BREAD — Melbourne Basketball</title>
+<meta name="theme-color" content="#0d0d0d">
+<link rel="icon" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d0d0d; --panel:#171717; --line:#2a2a2a; --grey:#9a9a9a; --white:#fdebdd;
+    --orange:#ef5236; --silver:#c9c9c9; --black-tab:#050505; --green:#3ecf6e;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--white);font-family:'Archivo',sans-serif;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:560px;margin:0 auto;padding:26px 18px 60px;}
+  header{text-align:center;margin-bottom:20px;}
+  .brand{font-family:'Anton';font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--grey);}
+  h1{font-family:'Anton';font-size:40px;letter-spacing:1px;text-transform:uppercase;margin:6px 0;color:var(--white);}
+  h1 i{font-style:normal;color:var(--orange);}
+  .sub{color:var(--grey);font-size:13px;letter-spacing:.5px;}
+  .admin-link{position:fixed;top:14px;right:14px;z-index:40;color:#5a5a5a;font-family:'Anton';font-size:10px;letter-spacing:1.5px;text-transform:uppercase;text-decoration:none;border:1px solid var(--line);background:rgba(10,10,10,.6);padding:7px 13px;border-radius:30px;}
+
+  .tabs{display:flex;gap:8px;margin:22px 0 18px;}
+  .tab{flex:1;padding:14px 10px;border-radius:10px;text-align:center;font-family:'Anton';font-size:13px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--grey);transition:.15s;}
+  .tab.open.active{background:var(--orange);border-color:var(--orange);color:#0d0d0d;}
+  .tab.blackcode{background:linear-gradient(135deg,#0a0a0a,#1c1c1c);}
+  .tab.blackcode.active{background:linear-gradient(135deg,#000,#242424);border-color:var(--silver);color:var(--silver);box-shadow:0 0 0 1px rgba(201,201,201,.25) inset;}
+  .tab.blackcode .tab-icon{display:block;font-size:15px;margin-bottom:3px;}
+
+  .session{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;}
+  .session.blackcode{background:linear-gradient(160deg,#0a0a0a,#191919);border-color:#3a3a3a;}
+  .session-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .session-date{font-family:'Anton';font-size:16px;letter-spacing:.5px;text-transform:uppercase;}
+  .session-time{color:var(--grey);font-size:12.5px;margin-top:2px;}
+  .session-loc{color:var(--grey);font-size:12px;margin-top:4px;}
+  .pill{font-family:'Anton';font-size:11px;letter-spacing:.5px;padding:6px 11px;border-radius:20px;white-space:nowrap;}
+  .pill.open{background:rgba(62,207,110,.15);color:var(--green);}
+  .pill.full{background:rgba(239,82,54,.15);color:var(--orange);}
+  .pill.blackcode{background:rgba(201,201,201,.12);color:var(--silver);border:1px solid rgba(201,201,201,.3);}
+  .roster{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;}
+  .roster-dot{width:9px;height:9px;border-radius:50%;background:var(--line);}
+  .roster-dot.taken{background:var(--orange);}
+  .session.blackcode .roster-dot.taken{background:var(--silver);}
+  .pot-box{background:rgba(201,201,201,.08);border:1px solid rgba(201,201,201,.3);border-radius:10px;padding:12px 14px;margin:12px 0;text-align:center;}
+  .pot-label{font-family:'Anton';font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--grey);}
+  .pot-amount{font-family:'Anton';font-size:26px;color:var(--silver);margin-top:2px;}
+  .pot-hidden{color:var(--grey);font-size:12px;font-style:italic;text-align:center;margin:12px 0;}
+  .book-btn{width:100%;padding:14px;border-radius:10px;border:none;font-family:'Anton';font-size:14px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-top:6px;}
+  .book-btn.open{background:var(--orange);color:#0d0d0d;}
+  .book-btn.blackcode{background:linear-gradient(135deg,#e8e8e8,var(--silver));color:#0d0d0d;}
+  .book-btn.full{background:var(--line);color:var(--grey);cursor:not-allowed;}
+  .empty{text-align:center;color:var(--grey);padding:40px 0;font-size:14px;}
+  .footer{text-align:center;color:var(--grey);font-size:12px;margin-top:30px;letter-spacing:.5px;}
+  .footer b{color:var(--orange);}
+
+  #overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:20px;overflow:auto;}
+  #overlay.show{display:flex;}
+  .modal{background:#141414;border:1px solid var(--line);border-radius:16px;padding:24px;max-width:440px;width:100%;margin:30px 0;}
+  .modal h2{font-family:'Anton';font-size:20px;text-transform:uppercase;letter-spacing:.5px;margin:0 0 6px;}
+  .modal .mt{color:var(--orange);font-family:'Anton';font-size:13px;letter-spacing:1px;margin-bottom:16px;}
+  .modal.blackcode .mt{color:var(--silver);}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:11px;color:var(--grey);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+  .field input,.field select{width:100%;background:#0a0a0a;border:1px solid var(--line);color:var(--white);padding:11px 12px;border-radius:8px;font-size:14px;font-family:'Archivo',sans-serif;}
+  .booking-type{display:flex;gap:8px;margin-bottom:16px;}
+  .bt-btn{flex:1;padding:12px;border-radius:8px;border:1px solid var(--line);background:#0a0a0a;color:var(--grey);font-family:'Anton';font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;cursor:pointer;}
+  .bt-btn.active{background:var(--orange);border-color:var(--orange);color:#0d0d0d;}
+  .modal.blackcode .bt-btn.active{background:var(--silver);border-color:var(--silver);}
+  .player-list input{margin-bottom:8px;}
+  .add-player{background:none;border:1px dashed var(--line);color:var(--grey);width:100%;padding:10px;border-radius:8px;font-size:12.5px;cursor:pointer;margin-bottom:12px;}
+  .agent-warn{background:rgba(239,82,54,.1);border:1px solid var(--orange);color:#ffcdb8;font-size:12.5px;padding:12px 14px;border-radius:8px;margin-bottom:14px;line-height:1.5;}
+  .agree-row{display:flex;gap:9px;align-items:flex-start;margin:12px 2px 0;font-size:12.5px;line-height:1.4;color:#d9d9d9;cursor:pointer;}
+  .agree-row input{margin-top:2px;width:17px;height:17px;flex:0 0 auto;accent-color:var(--orange);cursor:pointer;}
+  .agree-row a{color:var(--orange);text-decoration:underline;}
+  .agree-row.media{color:var(--grey);font-size:12px;}
+  .err{color:var(--orange);font-size:12.5px;min-height:16px;margin:6px 0;}
+  .confirm{width:100%;padding:15px;border-radius:10px;border:none;background:var(--orange);color:#0d0d0d;font-family:'Anton';font-size:14px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-top:6px;}
+  .modal.blackcode .confirm{background:linear-gradient(135deg,#e8e8e8,var(--silver));}
+  .cancel{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--grey);font-family:'Anton';font-size:12px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-top:8px;}
+  .amount-note{text-align:center;color:var(--grey);font-size:12.5px;margin:10px 0;}
+  .amount-note b{color:var(--white);font-family:'Anton';font-size:16px;}
+</style>
+</head>
+<body>
+<a class="admin-link" href="/admin.html">Admin</a>
+<div class="wrap">
+  <header>
+    <div class="brand">Melbourne · Basketball Runs</div>
+    <h1>THE <i>DAILY</i> BREAD</h1>
+    <div class="sub">Pay to play. No excuses.</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab open active" id="tab-open">Open Scrimmage</button>
+    <button class="tab blackcode" id="tab-blackcode"><span class="tab-icon">●</span>Code Black</button>
+  </div>
+
+  <div id="sessions"><div class="empty">Loading sessions…</div></div>
+
+  <div class="footer">WE EAT <b>DAILY.</b></div>
+</div>
+
+<div id="overlay"><div class="modal" id="modal"></div></div>
+
+<script>
+const API="/api/runs";
+let SESSIONS=[], activeTier="open";
+
+async function load(){
+  try{
+    const r=await fetch(API);
+    const d=await r.json();
+    SESSIONS=d.sessions||[];
+    render();
+  }catch(e){
+    document.getElementById("sessions").innerHTML='<div class="empty">Couldn\'t load sessions. Please refresh.</div>';
+  }
+}
+
+document.getElementById("tab-open").onclick=()=>{activeTier="open";updateTabs();render();};
+document.getElementById("tab-blackcode").onclick=()=>{activeTier="blackcode";updateTabs();render();};
+function updateTabs(){
+  document.getElementById("tab-open").classList.toggle("active",activeTier==="open");
+  document.getElementById("tab-blackcode").classList.toggle("active",activeTier==="blackcode");
+}
+
+function fmtDate(s){if(!s)return"";const d=new Date(s+"T00:00:00");return d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"});}
+
+function render(){
+  const cont=document.getElementById("sessions");
+  const list=SESSIONS.filter(s=>s.tier===activeTier);
+  if(!list.length){
+    cont.innerHTML=`<div class="empty">No ${activeTier==="blackcode"?"Code Black":"Open Scrimmage"} sessions right now. Check back soon.</div>`;
+    return;
+  }
+  cont.innerHTML=list.map(s=>{
+    const bc=s.tier==="blackcode";
+    const dots=Array.from({length:s.capacity},(_,i)=>`<span class="roster-dot ${i<(s.capacity-s.remaining)?'taken':''}"></span>`).join("");
+    let potBlock="";
+    if(bc){
+      if(s.pot_visible&&s.pot!=null){
+        potBlock=`<div class="pot-box"><div class="pot-label">Prize Pot</div><div class="pot-amount">$${Number(s.pot).toFixed(2)}</div></div>`;
+      }else{
+        potBlock=`<div class="pot-hidden">Prize pot revealed once entries lock in</div>`;
+      }
+    }
+    return `<div class="session ${bc?'blackcode':''}">
+      <div class="session-head">
+        <div>
+          <div class="session-date">${fmtDate(s.date)}</div>
+          <div class="session-time">${s.start_time} – ${s.end_time}</div>
+          ${!bc&&s.location?`<div class="session-loc">${s.location}</div>`:''}
+          ${bc?`<div class="session-loc">Address sent once your entry is confirmed &amp; paid</div>`:''}
+        </div>
+        <div class="pill ${bc?'blackcode':(s.full?'full':'open')}">${bc?'INVITE ONLY':(s.full?'FULL':s.remaining+' spots left')}</div>
+      </div>
+      <div class="roster">${dots}</div>
+      ${potBlock}
+      <button class="book-btn ${bc?'blackcode':'open'} ${s.full?'full':''}" data-sid="${s.id}" ${s.full?'disabled':''}>${s.full?'Full — No Waitlist':(bc?'Enter Access Code':'Book In · $'+s.price_per_head+'/head')}</button>
+    </div>`;
+  }).join("");
+  cont.querySelectorAll(".book-btn:not(.full)").forEach(b=>b.onclick=()=>{
+    const s=SESSIONS.find(ss=>String(ss.id)===b.dataset.sid);
+    if(!s)return;
+    if(s.tier==="blackcode"){ openCodeGate(s); } else { openBookingModal(s); }
+  });
+}
+
+function closeModal(){document.getElementById("overlay").classList.remove("show");}
+
+function openCodeGate(session){
+  const ov=document.getElementById("overlay");
+  const m=document.getElementById("modal");
+  m.className="modal blackcode";
+  m.innerHTML=`
+    <h2>Code Black</h2>
+    <div class="mt">${fmtDate(session.date)} · ${session.start_time}–${session.end_time}</div>
+    <div class="field"><label>Access Code</label><input id="cg-code" type="text" placeholder="Enter your invite code" autocomplete="off"></div>
+    <div class="err" id="cg-err"></div>
+    <button class="confirm" id="cg-submit">Unlock Entry</button>
+    <button class="cancel" id="cg-cancel">Cancel</button>`;
+  ov.classList.add("show");
+  document.getElementById("cg-cancel").onclick=closeModal;
+  document.getElementById("cg-submit").onclick=async()=>{
+    const code=document.getElementById("cg-code").value.trim();
+    const err=document.getElementById("cg-err");
+    if(!code){err.textContent="Enter your access code.";return;}
+    const r=await fetch(API+"?action=check-code",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sessionId:session.id,code})}).then(x=>x.json());
+    if(!r.ok){err.textContent=r.error||"Invalid code.";return;}
+    openBookingModal(session,code);
+  };
+  document.getElementById("cg-code").focus();
+}
+
+function openBookingModal(session,code){
+  const bc=session.tier==="blackcode";
+  const ov=document.getElementById("overlay");
+  const m=document.getElementById("modal");
+  m.className="modal"+(bc?" blackcode":"");
+  m.innerHTML=`
+    <h2>${bc?'Code Black Entry':'Book Your Spot'}</h2>
+    <div class="mt">${fmtDate(session.date)} · ${session.start_time}–${session.end_time} · $${session.price_per_head}/head</div>
+    <div class="booking-type">
+      <button class="bt-btn active" id="bt-team">Full Team</button>
+      <button class="bt-btn" id="bt-agent">Free Agent</button>
+    </div>
+    <div id="booking-form"></div>`;
+  ov.classList.add("show");
+  let mode="team";
+  renderBookingForm();
+  document.getElementById("bt-team").onclick=()=>{mode="team";document.getElementById("bt-team").classList.add("active");document.getElementById("bt-agent").classList.remove("active");renderBookingForm();};
+  document.getElementById("bt-agent").onclick=()=>{mode="agent";document.getElementById("bt-agent").classList.add("active");document.getElementById("bt-team").classList.remove("active");renderBookingForm();};
+
+  function renderBookingForm(){
+    const box=document.getElementById("booking-form");
+    if(mode==="team"){
+      box.innerHTML=`
+        <div class="field"><label>Team Name</label><input id="tm-name" type="text" placeholder="Team name"></div>
+        <div class="field"><label>Captain Name</label><input id="tm-cname" type="text" placeholder="Your name"></div>
+        <div class="field"><label>Captain Mobile</label><input id="tm-cmobile" type="tel" placeholder="04xx xxx xxx"></div>
+        <label style="display:block;font-size:11px;color:var(--grey);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Players (up to ${session.max_players_per_team})</label>
+        <div class="player-list" id="player-list">
+          <input type="text" placeholder="Player 1 name" class="player-input">
+        </div>
+        <button class="add-player" id="add-player">+ Add Player</button>
+        ${agreeBlock()}
+        <div class="amount-note" id="amt-note">Total: <b>$0.00</b></div>
+        <div class="err" id="bk-err"></div>
+        <button class="confirm" id="bk-submit">Pay &amp; Book Team</button>
+        <button class="cancel" id="bk-cancel">Cancel</button>`;
+      const list=document.getElementById("player-list");
+      document.getElementById("add-player").onclick=()=>{
+        if(list.children.length>=session.max_players_per_team)return;
+        const inp=document.createElement("input");
+        inp.type="text";inp.className="player-input";
+        inp.placeholder=`Player ${list.children.length+1} name`;
+        inp.oninput=updateAmount;
+        list.appendChild(inp);
+        updateAmount();
+      };
+      list.querySelectorAll(".player-input").forEach(i=>i.oninput=updateAmount);
+      function updateAmount(){
+        const filled=[...list.querySelectorAll(".player-input")].filter(i=>i.value.trim()).length;
+        document.getElementById("amt-note").innerHTML=`Total: <b>$${(filled*session.price_per_head).toFixed(2)}</b> (${filled} player${filled===1?'':'s'})`;
+      }
+      document.getElementById("bk-cancel").onclick=closeModal;
+      document.getElementById("bk-submit").onclick=()=>submitTeam(session,code);
+    } else {
+      box.innerHTML=`
+        <div class="agent-warn">You'll be entering as a <b>free agent</b>. Once enough free agents sign up, you'll be randomly grouped into a team with other free agents. Your teammates won't be known in advance — you understand and accept that outcome, including the chance of a weaker random team.</div>
+        <div class="field"><label>Your Name</label><input id="ag-name" type="text" placeholder="First and last name"></div>
+        <div class="field"><label>Mobile</label><input id="ag-mobile" type="tel" placeholder="04xx xxx xxx"></div>
+        ${agreeBlock()}
+        <div class="amount-note">Total: <b>$${session.price_per_head.toFixed(2)}</b></div>
+        <div class="err" id="bk-err"></div>
+        <button class="confirm" id="bk-submit">Pay &amp; Join as Free Agent</button>
+        <button class="cancel" id="bk-cancel">Cancel</button>`;
+      document.getElementById("bk-cancel").onclick=closeModal;
+      document.getElementById("bk-submit").onclick=()=>submitAgent(session,code);
+    }
+  }
+  function agreeBlock(){
+    return `<label class="agree-row"><input type="checkbox" id="bk-agree"><span>I have read and agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions and Waiver of Liability</a>, including the cancellation and prize pot terms.</span></label>
+    <label class="agree-row media"><input type="checkbox" id="bk-media"><span>I consent to photos/video for promotional use. <em>(Optional)</em></span></label>`;
+  }
+}
+
+async function submitTeam(session,code){
+  const teamName=document.getElementById("tm-name").value.trim();
+  const captainName=document.getElementById("tm-cname").value.trim();
+  const captainMobile=document.getElementById("tm-cmobile").value.trim();
+  const players=[...document.querySelectorAll(".player-input")].map(i=>i.value.trim()).filter(Boolean);
+  const agreed=document.getElementById("bk-agree").checked;
+  const mediaConsent=document.getElementById("bk-media").checked;
+  const err=document.getElementById("bk-err");
+  if(!teamName||!captainName||!captainMobile||!players.length){err.textContent="Please fill in team name, captain details, and at least one player.";return;}
+  if(!agreed){err.textContent="Please tick the box to agree to the Terms & Conditions.";return;}
+  await goToCheckout(err,{sessionId:session.id,bookingType:"team",teamName,captainName,captainMobile,players,code,agreed,mediaConsent},players.length);
+}
+async function submitAgent(session,code){
+  const agentName=document.getElementById("ag-name").value.trim();
+  const agentMobile=document.getElementById("ag-mobile").value.trim();
+  const agreed=document.getElementById("bk-agree").checked;
+  const mediaConsent=document.getElementById("bk-media").checked;
+  const err=document.getElementById("bk-err");
+  if(!agentName||!agentMobile){err.textContent="Please enter your name and mobile.";return;}
+  if(!agreed){err.textContent="Please tick the box to agree to the Terms & Conditions.";return;}
+  await goToCheckout(err,{sessionId:session.id,bookingType:"agent",agentName,agentMobile,code,agreed,mediaConsent},1);
+}
+async function goToCheckout(errEl,payload,headCount){
+  const m=document.getElementById("modal");
+  m.querySelectorAll("button").forEach(b=>b.disabled=true);
+  errEl.textContent="";
+  try{
+    const avail=await fetch(API+"?action=check-availability",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sessionId:payload.sessionId,playerCount:headCount})}).then(r=>r.json());
+    if(!avail.ok||!avail.available){
+      errEl.textContent="Not enough spots left for this booking. Please refresh and try again.";
+      m.querySelectorAll("button").forEach(b=>b.disabled=false);
+      return;
+    }
+    const r=await fetch("/api/create-checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)}).then(x=>x.json());
+    if(r.ok&&r.url){ window.location.href=r.url; }
+    else{ errEl.textContent=r.error||"Couldn't start checkout.";m.querySelectorAll("button").forEach(b=>b.disabled=false); }
+  }catch(e){
+    errEl.textContent="Network error. Try again.";
+    m.querySelectorAll("button").forEach(b=>b.disabled=false);
+  }
+}
+
+load();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",function(){
+  navigator.serviceWorker.getRegistrations().then(function(regs){
+    regs.forEach(function(r){r.unregister();});
+  }).catch(function(){});
+});}
+</script>
+</body>
+</html>

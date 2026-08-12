@@ -1,0 +1,11 @@
+{
+  "name": "the-daily-bread",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0",
+    "@netlify/functions": "^2.8.0",
+    "stripe": "^17.0.0"
+  }
+}

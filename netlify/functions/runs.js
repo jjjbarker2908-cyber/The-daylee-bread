@@ -13,7 +13,7 @@ import { getStore } from "@netlify/blobs";
 
 const STORE = "dailybread";
 const KEY = "runs";
-const DEFAULT_ADMIN_FEE = 50;
+const DEFAULT_ADMIN_FEE = 60;
 const PRICE_PER_HEAD = { open: 12, blackcode: 20 };
 
 function json(body, status = 200) {
@@ -77,7 +77,6 @@ function publicSession(session) {
   const base = {
     id: session.id, tier: session.tier, date: session.date,
     start_time: session.start_time, end_time: session.end_time,
-    court_hire: session.court_hire, admin_fee: session.admin_fee || DEFAULT_ADMIN_FEE,
     max_teams: session.max_teams || 5, max_players_per_team: session.max_players_per_team || 7,
     teams_count: session.teams.length,
     players_count: paidPlayers,
@@ -102,6 +101,7 @@ function publicAdminSession(session) {
   return {
     ...publicSession(session),
     location: session.location || "",
+    court_hire: session.court_hire, admin_fee: session.admin_fee ?? DEFAULT_ADMIN_FEE,
     code: session.tier === "blackcode" ? (session.code || "") : undefined,
     pot: calcPot(session),
     teams: session.teams.map((t) => ({

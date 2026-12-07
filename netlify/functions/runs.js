@@ -24,7 +24,12 @@ function json(body, status = 200) {
 }
 
 function defaultData() {
-  return { nextId: 1, sessions: [] };
+  return { nextId: 1, sessions: [], settings: { ...DEFAULT_SETTINGS } };
+}
+// Site switches. Code Black is always on; open runs and free agents are off until switched on in admin.
+const DEFAULT_SETTINGS = { open_enabled: false, free_agents_enabled: false };
+function getSettings(data) {
+  return { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
 }
 
 async function loadData(store) {
@@ -130,9 +135,11 @@ export default async (req) => {
         const adminKey = req.headers.get("x-admin-key") || "";
         if (adminKey !== (process.env.ADMIN_KEY || "cookout"))
           return json({ ok: false, error: "unauthorized" }, 401);
-        return json({ ok: true, sessions: data.sessions.map(publicAdminSession) });
+        return json({ ok: true, settings: getSettings(data), sessions: data.sessions.map(publicAdminSession) });
       }
-      return json({ ok: true, sessions: data.sessions.map(publicSession) });
+      const settings = getSettings(data);
+      const visible = data.sessions.filter((s) => s.tier === "blackcode" || settings.open_enabled);
+      return json({ ok: true, settings, sessions: visible.map(publicSession) });
     }
 
     if (req.method === "POST") {
@@ -162,6 +169,16 @@ export default async (req) => {
       const adminKey = req.headers.get("x-admin-key") || "";
       const isAdmin = adminKey === (process.env.ADMIN_KEY || "cookout");
       const denied = () => json({ ok: false, error: "unauthorized" }, 401);
+
+      if (action === "admin-settings") {
+        if (!isAdmin) return denied();
+        const settings = getSettings(data);
+        if (body.open_enabled != null) settings.open_enabled = !!body.open_enabled;
+        if (body.free_agents_enabled != null) settings.free_agents_enabled = !!body.free_agents_enabled;
+        data.settings = settings;
+        await saveData(store, data);
+        return json({ ok: true, settings });
+      }
 
       if (action === "admin-create-session") {
         if (!isAdmin) return denied();

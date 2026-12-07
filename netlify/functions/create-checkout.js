@@ -51,6 +51,12 @@ export default async (req) => {
     const session = findSession(data, sessionId);
     if (!session) return json({ ok: false, error: "Session not found." }, 404);
 
+    const settings = { open_enabled: false, free_agents_enabled: false, ...(data.settings || {}) };
+    if (session.tier !== "blackcode" && !settings.open_enabled)
+      return json({ ok: false, error: "This run isn't taking bookings right now." }, 403);
+    if (bookingType === "agent" && !settings.free_agents_enabled)
+      return json({ ok: false, error: "Free agent entries aren't open right now." }, 403);
+
     if (session.tier === "blackcode") {
       if (!code || code.trim() !== (session.code || "").trim())
         return json({ ok: false, error: "Invalid or missing access code." }, 403);

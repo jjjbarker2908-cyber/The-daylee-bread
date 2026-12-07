@@ -70,12 +70,19 @@
     <h1>The Daily Bread — Admin</h1>
 
     <div class="create-panel">
+      <h3>Site Switches</h3>
+      <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">Code Black is always live. Turn these on when you want them on the public site.</div>
+      <label class="pot-toggle" style="margin-bottom:10px;"><input type="checkbox" id="sw-open"> Open runs ($12/head) visible and bookable</label>
+      <label class="pot-toggle"><input type="checkbox" id="sw-agents"> Free agents can sign up on their own</label>
+    </div>
+
+    <div class="create-panel">
       <h3>New Session</h3>
       <div class="cp-grid">
         <div><label>Tier</label>
           <select id="cp-tier">
+            <option value="blackcode" selected>Code Black — $20/head</option>
             <option value="open">Open Scrimmage — $12/head</option>
-            <option value="blackcode">Code Black — $20/head</option>
           </select>
         </div>
         <div><label>Access Code (Code Black only)</label><input id="cp-code" type="text" placeholder="e.g. BLACKOUT26"></div>
@@ -119,8 +126,20 @@ async function load(){
   const url=API+"?action=admin-list";
   const r=await fetch(url,{headers:{"x-admin-key":KEY}}).then(x=>x.json());
   SESSIONS=r.sessions||[];
+  applySettings(r.settings);
   render();
 }
+function applySettings(s){
+  s=s||{};
+  document.getElementById("sw-open").checked=!!s.open_enabled;
+  document.getElementById("sw-agents").checked=!!s.free_agents_enabled;
+}
+async function saveSettings(patch){
+  const r=await api("admin-settings",patch);
+  if(r.ok){applySettings(r.settings);toast("Saved");}else toast(r.error||"Couldn't save");
+}
+document.getElementById("sw-open").onchange=e=>saveSettings({open_enabled:e.target.checked});
+document.getElementById("sw-agents").onchange=e=>saveSettings({free_agents_enabled:e.target.checked});
 
 document.getElementById("enter").onclick=async()=>{
   KEY=document.getElementById("gate-key").value.trim();
@@ -129,6 +148,7 @@ document.getElementById("enter").onclick=async()=>{
     const r=await fetch(API+"?action=admin-list",{headers:{"x-admin-key":KEY}}).then(x=>x.json());
     if(!r.ok){err.textContent="Wrong admin key.";return;}
     SESSIONS=r.sessions||[];
+    applySettings(r.settings);
     document.getElementById("gate").style.display="none";
     document.getElementById("app").style.display="block";
     render();

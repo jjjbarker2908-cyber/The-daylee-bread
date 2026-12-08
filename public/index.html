@@ -7,6 +7,12 @@
 <meta name="description" content="The Daily Bread. Invite-only team basketball in Melbourne. Five teams. One pot.">
 <meta name="theme-color" content="#0a0a09">
 <link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<meta property="og:title" content="The Daily Bread — Code Black">
+<meta property="og:description" content="Invite-only team runs in Melbourne. Five teams. One pot. Winner takes it.">
+<meta property="og:image" content="/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400;62..125,500;62..125,800;62..125,900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -407,7 +413,16 @@ async function goToCheckout(errEl,payload,headCount){
     if(r.ok){
       showNotice(r.name?`${r.name} is in`:"You're in",
         `${fmtDate(r.date)} · ${r.start_time}–${r.end_time}`,
-        r.location?`<div class="mono" style="margin-top:18px">Address</div><p style="font-size:22px;font-weight:800;font-stretch:75%;text-transform:uppercase;margin:6px 0 0">${esc(r.location)}</p><p class="note" style="margin-top:10px">Screenshot this. Keep it to your team.</p>`:`<p class="note" style="margin-top:14px">The address will be sent to you before the run.</p>`);
+        r.location?`<div class="mono" style="margin-top:18px">Address</div><p style="font-size:22px;font-weight:800;font-stretch:75%;text-transform:uppercase;margin:6px 0 0">${esc(r.location)}</p><p class="note" style="margin-top:10px">Keep it to your team.</p><button class="confirm" id="nt-share" style="margin-top:14px;background:transparent;color:var(--bone);border:1px solid var(--hair-2)">Send to your team</button>`:`<p class="note" style="margin-top:14px">The address will be sent to you before the run.</p>`);
+      const sh=document.getElementById("nt-share");
+      if(sh){
+        const msg=`The Daily Bread · Code Black\n${fmtDate(r.date)} · ${r.start_time}–${r.end_time}\n${r.location}\nWe're locked in. Don't share this.`;
+        sh.onclick=async()=>{
+          try{ if(navigator.share){ await navigator.share({text:msg}); return; } }catch(e){ if(e&&e.name==="AbortError")return; }
+          try{ await navigator.clipboard.writeText(msg); sh.textContent="Copied. Paste it in your team chat"; }
+          catch(e){ sh.textContent="Screenshot this screen instead"; }
+        };
+      }
       load(false); return;
     }
     await new Promise(res=>setTimeout(res,1500));

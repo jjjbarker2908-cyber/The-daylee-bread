@@ -85,12 +85,15 @@ function capacity(session) {
   return (session.max_teams || 5) * (session.max_players_per_team || 7);
 }
 
-// Prize pot math for Code Black: total collected (per-head price × paid players)
+// Prize pot math for Code Black: total actually paid in
 // minus court hire minus the flat admin fee. Never negative.
 function calcPot(session) {
   if (session.tier !== "blackcode") return null;
-  const paidPlayers = playerCount(session);
-  const collected = paidPlayers * PRICE_PER_HEAD.blackcode;
+  const per = PRICE_PER_HEAD.blackcode;
+  const paid = (x, heads) => (x.amount_paid != null ? Number(x.amount_paid) || 0 : heads * per);
+  const collected =
+    session.teams.reduce((sum, t) => sum + paid(t, t.players?.length || 0), 0) +
+    (session.free_agents || []).filter((a) => a.payment_status === "paid").reduce((sum, a) => sum + paid(a, 1), 0);
   const fee = session.admin_fee != null ? Number(session.admin_fee) : DEFAULT_ADMIN_FEE;
   const pot = collected - courtHireFor(session) - fee;
   return Math.max(0, Math.round(pot * 100) / 100);
@@ -112,7 +115,7 @@ function publicSession(session) {
     players_count: paidPlayers,
     capacity: cap,
     remaining: Math.max(0, cap - paidPlayers),
-    full: paidPlayers >= cap,
+    full: paidPlayers >= cap || session.teams.length >= (session.max_teams || 5),
     price_per_head: PRICE_PER_HEAD[session.tier] || PRICE_PER_HEAD.open,
   };
   if (session.tier === "blackcode") {
@@ -188,7 +191,8 @@ export default async (req) => {
         const session = findSession(data, sessionId);
         if (!session) return json({ ok: false, error: "Session not found." }, 404);
         const remaining = capacity(session) - playerCount(session);
-        return json({ ok: true, available: remaining >= (Number(wantCount) || 1), remaining });
+        const teamsFull = session.teams.length >= (session.max_teams || 5);
+        return json({ ok: true, available: !teamsFull && remaining >= (Number(wantCount) || 1), remaining });
       }
 
       // ---- ADMIN actions ----

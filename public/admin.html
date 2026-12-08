@@ -86,7 +86,7 @@
 
     <div class="create-panel">
       <h3>Hero Videos</h3>
-      <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">Loops behind the prize pot on the landing page. A random live clip plays on each visit. Short, no sound, under 5 MB.</div>
+      <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">Loops behind the prize pot on the landing page. A random live clip plays on each visit. Short (5–10 sec), no sound, under 4 MB.</div>
       <label class="drop" id="drop">Drag videos here or tap to choose<input type="file" id="drop-input" accept="video/mp4,video/webm,video/quicktime" multiple hidden></label>
       <div class="clips" id="clips"></div>
     </div>
@@ -184,7 +184,7 @@ function confirmDelete(){ // tap Delete twice within 3s (no browser pop-ups)
 }
 async function uploadClips(files){
   for(const f of files){
-    if(f.size>5.5*1024*1024){toast(`${f.name} is over 5 MB`);continue;}
+    if(f.size>4*1024*1024){toast(`${f.name} is over 4 MB`);continue;}
     toast(`Uploading ${f.name}…`);
     const r=await fetch(HERO_API,{method:"POST",headers:{"content-type":f.type||"video/mp4","x-admin-key":KEY,"x-file-name":encodeURIComponent(f.name)},body:f}).then(x=>x.json()).catch(()=>({ok:false,error:"Upload failed"}));
     if(r.ok){renderClips(r.clips);toast("Uploaded");}else toast(r.error||"Upload failed");

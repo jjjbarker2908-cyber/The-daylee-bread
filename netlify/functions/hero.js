@@ -9,7 +9,7 @@ import { getStore } from "@netlify/blobs";
 
 const STORE = "dailybread-hero";
 const INDEX = "index";
-const MAX_BYTES = 5.5 * 1024 * 1024; // Netlify function body limit is ~6MB
+const MAX_BYTES = 4 * 1024 * 1024; // Netlify functions cap requests/responses near 6MB, less after encoding
 const TYPES = ["video/mp4", "video/webm", "video/quicktime"];
 
 const json = (body, status = 200) =>
@@ -77,7 +77,7 @@ export default async (req) => {
       if (!TYPES.includes(type)) return json({ ok: false, error: "Use an MP4, WebM or MOV video." }, 400);
       const buf = await req.arrayBuffer();
       if (!buf.byteLength) return json({ ok: false, error: "Empty file." }, 400);
-      if (buf.byteLength > MAX_BYTES) return json({ ok: false, error: "Clip is too big. Keep it under 5 MB (short, no sound)." }, 413);
+      if (buf.byteLength > MAX_BYTES) return json({ ok: false, error: "Clip is too big. Keep it under 4 MB (short, no sound)." }, 413);
       const clipId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       await store.set("clip-" + clipId, buf);
       idx.clips.unshift({

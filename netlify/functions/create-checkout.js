@@ -25,10 +25,31 @@ function capacity(session) {
 }
 
 export default async (req) => {
-  if (req.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
-
   const secret = process.env.STRIPE_SECRET_KEY;
   if (!secret) return json({ ok: false, error: "Payments not configured." }, 500);
+
+  // After Stripe sends them back: confirm the payment and release the address.
+  if (req.method === "GET") {
+    const cs = new URL(req.url).searchParams.get("cs") || "";
+    if (!/^cs_[A-Za-z0-9_]+$/.test(cs)) return json({ ok: false, error: "Missing booking reference." }, 400);
+    try {
+      const checkout = await new Stripe(secret).checkout.sessions.retrieve(cs);
+      if (checkout.payment_status !== "paid") return json({ ok: false, error: "Payment not completed." }, 402);
+      const meta = checkout.metadata || {};
+      const data = await getStore(STORE).get(KEY, { type: "json" });
+      const session = data && data.sessions.find((s) => String(s.id) === String(meta.sessionId));
+      if (!session) return json({ ok: false, error: "Run not found." }, 404);
+      return json({
+        ok: true, tier: session.tier, date: session.date,
+        start_time: session.start_time, end_time: session.end_time,
+        location: session.location || "",
+        name: meta.teamName || meta.agentName || "",
+      });
+    } catch (e) {
+      return json({ ok: false, error: "Couldn't find that booking." }, 404);
+    }
+  }
+  if (req.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
 
   try {
     const body = await req.json().catch(() => ({}));
@@ -71,6 +92,8 @@ export default async (req) => {
         return json({ ok: false, error: "Team name, captain details, and at least one player are required." }, 400);
       if (list.length > (session.max_players_per_team || 7))
         return json({ ok: false, error: `Teams can have at most ${session.max_players_per_team || 7} players.` }, 400);
+      if (session.teams.length >= (session.max_teams || 5))
+        return json({ ok: false, error: "All teams are locked for this run." }, 400);
       headCount = list.length;
       description = `${teamName.trim()} — ${headCount} player${headCount === 1 ? "" : "s"}`;
       metaExtra = {
@@ -125,7 +148,7 @@ export default async (req) => {
         mediaConsent: mediaConsent ? "1" : "0",
         ...metaExtra,
       },
-      success_url: `${origin}/?paid=1`,
+      success_url: `${origin}/?paid=1&cs={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/?paid=0`,
     });
 

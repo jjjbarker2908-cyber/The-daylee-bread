@@ -110,7 +110,7 @@
 </head>
 <body>
 <div class="reel" id="reel" aria-hidden="true">
-  <video id="reel-video" autoplay muted loop playsinline preload="metadata" poster="hero.jpg"></video>
+  <video id="reel-video" autoplay muted loop playsinline preload="metadata"></video>
 </div>
 <div class="wrap">
   <header>
@@ -220,12 +220,17 @@ function render(first){
   });
 }
 
-// Hero loop: plays public/hero.mp4 if it's there, stays plain black if not.
-(function(){
+// Hero loop: a random live clip from admin each visit; plain black if none.
+(async function(){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const v=document.getElementById("reel-video");
-  v.addEventListener("canplay",()=>{document.getElementById("reel").classList.add("ready");v.play().catch(()=>{});},{once:true});
-  v.src="hero.mp4";
+  try{
+    const r=await fetch("/api/hero").then(x=>x.json());
+    const clips=r.clips||[]; if(!clips.length)return;
+    const c=clips[Math.floor(Math.random()*clips.length)];
+    const v=document.getElementById("reel-video");
+    v.addEventListener("canplay",()=>{document.getElementById("reel").classList.add("ready");v.play().catch(()=>{});},{once:true});
+    v.src="/api/hero?id="+encodeURIComponent(c.id);
+  }catch(e){}
 })();
 
 // Pot counter: rolls up from the last number the visitor saw.

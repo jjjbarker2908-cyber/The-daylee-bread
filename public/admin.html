@@ -18,6 +18,14 @@
   .util{font-family:'Anton';font-size:12px;letter-spacing:1px;text-transform:uppercase;background:var(--panel);border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:6px;cursor:pointer;}
   .util.small{padding:7px 12px;font-size:10.5px;}
   .bar{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap;}
+  .drop{border:1.5px dashed var(--line);border-radius:10px;padding:26px 16px;text-align:center;color:var(--grey);font-size:13px;cursor:pointer;transition:border-color .2s,background .2s;}
+  .drop.over{border-color:var(--orange);background:rgba(239,82,54,.06);color:#fff;}
+  .clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px;}
+  .clip{background:var(--black);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:11.5px;}
+  .clip video{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#000;}
+  .clip.off video{opacity:.35;}
+  .clip .cbar{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 8px;color:var(--grey);}
+  .clip button{background:none;border:none;color:var(--orange);font-size:11.5px;cursor:pointer;padding:0;}
   .create-panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:20px;}
   .create-panel h3{font-family:'Anton';font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--orange);margin:0 0 12px;}
   .cp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;}
@@ -74,6 +82,13 @@
       <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">Code Black is always live. Turn these on when you want them on the public site.</div>
       <label class="pot-toggle" style="margin-bottom:10px;"><input type="checkbox" id="sw-open"> Open runs ($12/head) visible and bookable</label>
       <label class="pot-toggle"><input type="checkbox" id="sw-agents"> Free agents can sign up on their own</label>
+    </div>
+
+    <div class="create-panel">
+      <h3>Hero Videos</h3>
+      <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">Loops behind the prize pot on the landing page. A random live clip plays on each visit. Short, no sound, under 5 MB.</div>
+      <label class="drop" id="drop">Drag videos here or tap to choose<input type="file" id="drop-input" accept="video/mp4,video/webm,video/quicktime" multiple hidden></label>
+      <div class="clips" id="clips"></div>
     </div>
 
     <div class="create-panel">
@@ -141,6 +156,48 @@ async function saveSettings(patch){
 document.getElementById("sw-open").onchange=e=>saveSettings({open_enabled:e.target.checked});
 document.getElementById("sw-agents").onchange=e=>saveSettings({free_agents_enabled:e.target.checked});
 
+// ---- Hero videos ----
+const HERO_API="/api/hero";
+async function loadClips(){
+  const r=await fetch(HERO_API+"?all=1",{headers:{"x-admin-key":KEY}}).then(x=>x.json()).catch(()=>({}));
+  renderClips(r.clips||[]);
+}
+function renderClips(clips){
+  const box=document.getElementById("clips");
+  box.innerHTML=clips.length?clips.map(c=>`<div class="clip ${c.active===false?'off':''}">
+      <video src="${HERO_API}?id=${c.id}" muted loop playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause()"></video>
+      <div class="cbar"><label style="display:flex;gap:5px;align-items:center;cursor:pointer;"><input type="checkbox" data-live="${c.id}" ${c.active===false?'':'checked'}> Live</label>
+      <span>${(c.size/1048576).toFixed(1)} MB</span><button data-del="${c.id}">Delete</button></div></div>`).join("")
+    :'<div style="color:var(--grey);font-size:12px;">No clips yet. The landing page stays plain black until you add one.</div>';
+  box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>clipAction("delete",{id:b.dataset.del}));
+  box.querySelectorAll("[data-live]").forEach(i=>i.onchange=()=>clipAction("toggle",{id:i.dataset.live,active:i.checked}));
+}
+async function clipAction(action,body){
+  if(action==="delete"&&!confirmDelete())return;
+  const r=await fetch(HERO_API+"?action="+action,{method:"POST",headers:{"content-type":"application/json","x-admin-key":KEY},body:JSON.stringify(body)}).then(x=>x.json());
+  if(r.ok){renderClips(r.clips);toast(action==="delete"?"Deleted":"Saved");}else toast(r.error||"Couldn't save");
+}
+let _delArmed=0;
+function confirmDelete(){ // tap Delete twice within 3s (no browser pop-ups)
+  if(Date.now()-_delArmed<3000){_delArmed=0;return true;}
+  _delArmed=Date.now();toast("Tap delete again to remove");return false;
+}
+async function uploadClips(files){
+  for(const f of files){
+    if(f.size>5.5*1024*1024){toast(`${f.name} is over 5 MB`);continue;}
+    toast(`Uploading ${f.name}…`);
+    const r=await fetch(HERO_API,{method:"POST",headers:{"content-type":f.type||"video/mp4","x-admin-key":KEY,"x-file-name":encodeURIComponent(f.name)},body:f}).then(x=>x.json()).catch(()=>({ok:false,error:"Upload failed"}));
+    if(r.ok){renderClips(r.clips);toast("Uploaded");}else toast(r.error||"Upload failed");
+  }
+}
+(()=>{
+  const drop=document.getElementById("drop"), inp=document.getElementById("drop-input");
+  inp.onchange=()=>{uploadClips([...inp.files]);inp.value="";};
+  ["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+  ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+  drop.addEventListener("drop",e=>uploadClips([...e.dataTransfer.files].filter(f=>f.type.startsWith("video/"))));
+})();
+
 document.getElementById("enter").onclick=async()=>{
   KEY=document.getElementById("gate-key").value.trim();
   const err=document.getElementById("gate-err");
@@ -152,6 +209,7 @@ document.getElementById("enter").onclick=async()=>{
     document.getElementById("gate").style.display="none";
     document.getElementById("app").style.display="block";
     render();
+    loadClips();
   }catch(e){err.textContent="Couldn't connect. Try again.";}
 };
 

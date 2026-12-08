@@ -2,106 +2,82 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>The Daily Bread — Code Black</title>
-<meta name="description" content="The Daily Bread. Invitational team basketball runs in Melbourne. Five teams. One pot.">
+<meta name="description" content="The Daily Bread. Invite-only team basketball in Melbourne. Five teams. One pot.">
 <meta name="theme-color" content="#0a0a09">
 <link rel="icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400;62..125,600;62..125,800;62..125,900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400;62..125,500;62..125,800;62..125,900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#0a0a09; --ink-2:#121211; --hair:rgba(236,230,218,.12); --hair-2:rgba(236,230,218,.22);
-    --bone:#ece6da; --mute:#8b867d; --silver:#cfcac0; --ember:#d4502f;
-    --display:'Archivo',sans-serif; --serif:'Instrument Serif',serif; --mono:'JetBrains Mono',monospace;
+    --ink:#0a0a09; --ink-2:#131312; --hair:rgba(236,230,218,.12); --hair-2:rgba(236,230,218,.24);
+    --bone:#ece6da; --mute:#85807a; --silver:#c9c4ba; --ember:#d4502f;
+    --display:'Archivo','Arial Narrow',sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
   }
   *{box-sizing:border-box;}
   html{-webkit-text-size-adjust:100%;}
   body{margin:0;background:var(--ink);color:var(--bone);font-family:var(--display);-webkit-font-smoothing:antialiased;overflow-x:hidden;}
-  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.07;mix-blend-mode:overlay;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
-  .mono{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);}
-  em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:0;text-transform:none;}
+  .mono{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);}
+  .wrap{max-width:720px;margin:0 auto;padding:0 20px;}
 
-  .top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--hair);}
-  .mark{font-weight:900;font-stretch:75%;font-size:15px;letter-spacing:.06em;}
-  .mark span{color:var(--ember);}
+  header{display:flex;justify-content:space-between;align-items:center;padding:22px 0;}
+  .mark{font-weight:900;font-stretch:70%;font-size:16px;letter-spacing:.08em;text-transform:uppercase;}
 
-  .hero{position:relative;z-index:2;padding:72px 24px 56px;max-width:1080px;margin:0 auto;overflow:hidden;}
-  .court{position:absolute;right:-140px;top:-40px;width:560px;height:560px;opacity:.5;pointer-events:none;}
-  .eyebrow{display:flex;align-items:center;gap:10px;}
-  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--ember);box-shadow:0 0 0 4px rgba(212,80,47,.15);animation:pulse 2.4s ease-in-out infinite;}
-  @keyframes pulse{50%{box-shadow:0 0 0 7px rgba(212,80,47,0);}}
-  h1{margin:22px 0 0;font-weight:900;font-stretch:62%;text-transform:uppercase;line-height:.84;letter-spacing:-.01em;font-size:clamp(76px,17vw,196px);}
-  h1 .row{display:block;}
-  h1 .row.indent{padding-left:.9em;}
-  .tag{margin-top:28px;font-family:var(--serif);font-size:clamp(26px,4.4vw,40px);line-height:1.1;color:var(--silver);max-width:16em;}
-  .tag em{color:var(--bone);}
-  .facts{display:grid;grid-template-columns:repeat(3,1fr);margin-top:48px;border-top:1px solid var(--hair);}
-  .facts div{padding:16px 0 0;}
-  .facts div+div{padding-left:16px;border-left:1px solid var(--hair);}
-  .facts b{display:block;font-weight:800;font-stretch:75%;font-size:28px;text-transform:uppercase;margin-top:6px;}
+  .hero{min-height:calc(100svh - 70px);display:flex;flex-direction:column;justify-content:center;padding:24px 0 40px;}
+  .when{color:var(--silver);}
+  .pot-label{display:flex;align-items:center;gap:10px;margin-top:44px;}
+  .live{width:7px;height:7px;border-radius:50%;background:var(--ember);box-shadow:0 0 0 0 rgba(212,80,47,.5);animation:live 2s ease-out infinite;}
+  @keyframes live{70%{box-shadow:0 0 0 9px rgba(212,80,47,0);}100%{box-shadow:0 0 0 0 rgba(212,80,47,0);}}
+  .pot{position:relative;display:flex;align-items:flex-start;margin-top:6px;font-weight:900;font-stretch:62%;line-height:.8;letter-spacing:-.02em;font-variant-numeric:tabular-nums;}
+  .pot .cur{font-size:clamp(40px,10vw,96px);margin-top:.12em;margin-right:.04em;color:var(--silver);}
+  .pot .num{font-size:clamp(150px,44vw,360px);}
+  .pot.sealed .num{font-size:clamp(90px,26vw,220px);color:var(--mute);}
+  .pot.bump .num{animation:bump .7s cubic-bezier(.2,.8,.2,1);}
+  @keyframes bump{30%{transform:scale(1.035);color:#fff;}}
+  .plus{position:absolute;right:0;top:0;font-family:var(--mono);font-size:13px;letter-spacing:.1em;color:var(--ember);opacity:0;}
+  .plus.go{animation:plus 2.2s ease-out forwards;}
+  @keyframes plus{10%{opacity:1;transform:translateY(-6px);}75%{opacity:1;}100%{opacity:0;transform:translateY(-22px);}}
+  .sub{margin:22px 0 0;color:var(--silver);font-size:17px;line-height:1.45;max-width:26em;}
 
-  .tabs{position:relative;z-index:2;max-width:1080px;margin:0 auto;padding:0 24px;display:none;gap:0;border-bottom:1px solid var(--hair);}
-  .tab{background:none;border:none;color:var(--mute);font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:14px 0;margin-right:28px;cursor:pointer;border-bottom:1px solid transparent;margin-bottom:-1px;}
-  .tab.active{color:var(--bone);border-color:var(--bone);}
-  .tab-icon{display:none;}
+  .slots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:40px;}
+  .slot{height:54px;border:1px solid var(--hair-2);display:flex;align-items:flex-end;padding:7px 8px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--mute);transition:background .5s,color .5s,border-color .5s;}
+  .slot.on{background:var(--bone);border-color:var(--bone);color:var(--ink);}
+  .slot.new{animation:slotin .9s ease-out;}
+  @keyframes slotin{0%{background:var(--ember);border-color:var(--ember);}}
+  .slots-meta{display:flex;justify-content:space-between;margin-top:12px;}
 
-  main{position:relative;z-index:2;max-width:1080px;margin:0 auto;padding:40px 24px 24px;}
-  .section-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px;}
-  #sessions{display:grid;gap:16px;}
-  .run{border:1px solid var(--hair-2);background:linear-gradient(180deg,rgba(236,230,218,.03),transparent 60%);padding:24px;position:relative;opacity:0;transform:translateY(10px);animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards;}
-  .run:nth-child(2){animation-delay:.08s}.run:nth-child(3){animation-delay:.16s}
-  @keyframes rise{to{opacity:1;transform:none;}}
-  .run-top{display:flex;justify-content:space-between;}
-  .run-date{margin-top:22px;font-weight:900;font-stretch:62%;text-transform:uppercase;font-size:clamp(48px,9vw,84px);line-height:.9;}
-  .run-time{margin-top:10px;font-family:var(--serif);font-size:24px;color:var(--silver);}
-  .run-loc{margin-top:4px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--mute);}
-  .run-stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:28px;border-top:1px solid var(--hair);}
-  .stat{padding-top:14px;}
-  .stat+.stat{padding-left:14px;border-left:1px solid var(--hair);}
-  .stat b{display:block;margin-top:6px;font-weight:800;font-stretch:75%;font-size:30px;}
-  .stat b i{font-style:normal;color:var(--mute);font-size:.55em;margin-left:2px;}
-  .stat b.dim{color:var(--mute);font-family:var(--serif);font-style:italic;font-weight:400;font-size:26px;}
-  .bars{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:20px;}
-  .bar{height:3px;background:var(--hair-2);}
-  .bar.on{background:var(--bone);}
-  .run.op .bar.on{background:var(--ember);}
-  .cta{margin-top:24px;width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--bone);color:var(--ink);border:none;padding:18px 20px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:background .25s,letter-spacing .35s;}
-  .cta .arrow{font-size:16px;transition:transform .35s;}
-  .cta:hover{background:#fff;letter-spacing:.2em;}
-  .cta:hover .arrow{transform:translateX(4px);}
-  .cta.full{background:transparent;color:var(--mute);border:1px solid var(--hair-2);cursor:not-allowed;}
-  .empty{border:1px solid var(--hair-2);padding:40px 24px;text-align:left;}
-  .empty p{font-family:var(--serif);font-size:26px;line-height:1.2;color:var(--silver);margin:14px 0 0;max-width:18em;}
+  .cta{margin-top:32px;width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--bone);color:var(--ink);border:none;padding:22px 22px;font-family:var(--mono);font-size:13px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;transition:background .2s;}
+  .cta:hover{background:#fff;}
+  .cta .arrow{transition:transform .3s;}
+  .cta:hover .arrow{transform:translateX(5px);}
+  .cta:disabled{background:transparent;color:var(--mute);border:1px solid var(--hair-2);cursor:default;}
 
-  .how{position:relative;z-index:2;max-width:1080px;margin:0 auto;padding:40px 24px 8px;}
-  .steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair);}
-  .steps li{display:grid;grid-template-columns:54px 1fr;padding:20px 0;border-bottom:1px solid var(--hair);}
-  .steps .n{font-family:var(--mono);font-size:11px;color:var(--ember);padding-top:6px;}
-  .steps h3{margin:0;font-weight:800;font-stretch:75%;font-size:22px;text-transform:uppercase;letter-spacing:.01em;}
-  .steps p{margin:6px 0 0;color:var(--mute);font-size:14px;line-height:1.55;max-width:34em;}
+  .more{border-top:1px solid var(--hair);padding:28px 0 8px;}
+  .row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:none;border-bottom:1px solid var(--hair);color:var(--bone);padding:18px 0;cursor:pointer;text-align:left;font-family:var(--display);}
+  .row b{font-weight:800;font-stretch:75%;font-size:22px;text-transform:uppercase;}
+  .row .mono{white-space:nowrap;}
 
-  footer{position:relative;z-index:2;max-width:1080px;margin:0 auto;padding:56px 24px 40px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;}
-  .sign{font-weight:900;font-stretch:62%;text-transform:uppercase;font-size:clamp(44px,10vw,96px);line-height:.85;}
-  .sign em{color:var(--ember);}
+  .rules{border-top:1px solid var(--hair);padding:28px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .rules p{margin:8px 0 0;font-weight:800;font-stretch:75%;font-size:19px;line-height:1.1;text-transform:uppercase;}
+  footer{display:flex;justify-content:space-between;padding:22px 0 40px;border-top:1px solid var(--hair);}
   footer a{color:var(--mute);}
 
   /* Modal */
-  #overlay{position:fixed;inset:0;background:rgba(6,6,5,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:20px 16px;overflow:auto;}
-  #overlay.show{display:flex;animation:fade .25s ease;}
+  #overlay{position:fixed;inset:0;background:rgba(6,6,5,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:16px;overflow:auto;}
+  #overlay.show{display:flex;animation:fade .2s ease;}
   @keyframes fade{from{opacity:0}}
-  .modal{background:var(--ink-2);border:1px solid var(--hair-2);padding:28px 24px;max-width:460px;width:100%;margin:6vh 0;}
-  .modal h2{margin:10px 0 4px;font-weight:900;font-stretch:62%;text-transform:uppercase;font-size:46px;line-height:.9;}
-  .modal h2 em{font-size:.9em;}
-  .modal .mt{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--silver);margin:10px 0 22px;padding-bottom:16px;border-bottom:1px solid var(--hair);}
+  .modal{background:var(--ink-2);border:1px solid var(--hair-2);padding:28px 22px;max-width:460px;width:100%;margin:6vh 0;}
+  .modal h2{margin:10px 0 0;font-weight:900;font-stretch:62%;text-transform:uppercase;font-size:48px;line-height:.9;}
+  .modal .mt{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--silver);margin:12px 0 22px;padding-bottom:16px;border-bottom:1px solid var(--hair);}
   .note{font-size:13px;color:var(--mute);line-height:1.5;margin:4px 0 8px;}
   .field{margin-bottom:14px;}
   .field label,.player-label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:6px;}
   .field input,.player-list input{width:100%;background:transparent;border:none;border-bottom:1px solid var(--hair-2);color:var(--bone);padding:10px 0;font-size:16px;font-family:var(--display);border-radius:0;outline:none;transition:border-color .2s;}
   .field input:focus,.player-list input:focus{border-color:var(--bone);}
-  #cg-code{font-family:var(--mono);letter-spacing:.3em;text-transform:uppercase;font-size:20px;}
-  .booking-type{display:flex;gap:0;margin-bottom:18px;border:1px solid var(--hair-2);}
+  #cg-code{font-family:var(--mono);letter-spacing:.3em;text-transform:uppercase;font-size:22px;}
+  .booking-type{display:flex;margin-bottom:18px;border:1px solid var(--hair-2);}
   .bt-btn{flex:1;padding:12px;border:none;background:transparent;color:var(--mute);font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;}
   .bt-btn.active{background:var(--bone);color:var(--ink);}
   .player-list input{margin-bottom:6px;}
@@ -112,132 +88,162 @@
   .agree-row a{color:var(--bone);}
   .agree-row.media{color:var(--mute);font-size:12px;}
   .err{color:var(--ember);font-size:12.5px;min-height:16px;margin:8px 0;}
-  .amount-note{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--hair);margin:18px 0 6px;padding-top:14px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);}
+  .amount-note{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--hair);margin:18px 0 6px;padding-top:14px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);}
   .amount-note b{font-family:var(--display);font-weight:800;font-stretch:75%;font-size:30px;color:var(--bone);letter-spacing:0;}
-  .confirm{width:100%;padding:17px;border:none;background:var(--bone);color:var(--ink);font-family:var(--mono);font-weight:500;font-size:12px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;margin-top:6px;}
+  .confirm{width:100%;padding:18px;border:none;background:var(--bone);color:var(--ink);font-family:var(--mono);font-weight:500;font-size:12px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;margin-top:6px;}
   .confirm:disabled{opacity:.5;}
   .cancel{width:100%;padding:14px;border:none;background:transparent;color:var(--mute);font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;margin-top:4px;}
 
-  @media (max-width:560px){
-    .top{padding:16px;}
-    .hero{padding:48px 16px 40px;}
-    .court{width:380px;height:380px;right:-170px;top:10px;}
-    h1 .row.indent{padding-left:.5em;}
-    .facts b{font-size:22px;}
-    .tabs,main,.how,footer{padding-left:16px;padding-right:16px;}
-    .run{padding:20px 16px;}
-    .stat b{font-size:24px;}
+  /* Looping hero clip (public/hero.mp4). Hidden until a clip exists. */
+  .reel{position:fixed;inset:0;z-index:-1;overflow:hidden;opacity:0;transition:opacity 1.2s;}
+  .reel.ready{opacity:1;}
+  .reel video{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.1);}
+  .reel::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,9,.55) 0%,rgba(10,10,9,.78) 55%,var(--ink) 100%);}
+  body{background:var(--ink);}
+  @media (max-width:520px){
+    .wrap{padding:0 16px;}
+    .rules{grid-template-columns:1fr;gap:18px;}
+    .slot{height:46px;padding:6px;font-size:9px;}
   }
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}.run{opacity:1;transform:none;}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
 </style>
 </head>
 <body>
-<div class="top">
-  <div class="mark">TDB<span>.</span></div>
-  <div class="mono">Melbourne · Est. 2026</div>
+<div class="reel" id="reel" aria-hidden="true">
+  <video id="reel-video" autoplay muted loop playsinline preload="metadata" poster="hero.jpg"></video>
 </div>
+<div class="wrap">
+  <header>
+    <div class="mark">The Daily Bread</div>
+    <div class="mono">Code Black</div>
+  </header>
 
-<section class="hero">
-  <svg class="court" viewBox="0 0 400 400" fill="none" stroke="rgba(236,230,218,.14)" stroke-width="1" aria-hidden="true">
-    <circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="120"/><circle cx="200" cy="200" r="46"/>
-    <line x1="10" y1="200" x2="390" y2="200"/><rect x="150" y="10" width="100" height="120"/><circle cx="200" cy="130" r="50" stroke-dasharray="4 6"/>
-  </svg>
-  <div class="eyebrow"><span class="dot"></span><span class="mono">Code Black · By invitation only</span></div>
-  <h1><span class="row">The Daily</span><span class="row indent">Bread</span></h1>
-  <p class="tag">Five teams. One pot. <em>If you've got the code, you're already in the conversation.</em></p>
-  <div class="facts">
-    <div><span class="mono">Teams</span><b>5 max</b></div>
-    <div><span class="mono">Entry</span><b>$20/head</b></div>
-    <div><span class="mono">Venue</span><b>On entry</b></div>
-  </div>
-</section>
+  <section class="hero" id="hero">
+    <div class="mono when" id="when">Loading…</div>
+    <div class="pot-label"><span class="live"></span><span class="mono">Prize pot · live</span></div>
+    <div class="pot" id="pot"><span class="cur">$</span><span class="num" id="pot-num">0</span><span class="plus" id="plus"></span></div>
+    <p class="sub" id="sub">Grows with every team that locks in. Five teams. Winner takes it.</p>
+    <div class="slots" id="slots"></div>
+    <div class="slots-meta"><span class="mono" id="locked"></span><span class="mono">$20 / head</span></div>
+    <button class="cta" id="cta" disabled><span>Enter code</span><span class="arrow">→</span></button>
+  </section>
 
-<div class="tabs" id="tabs">
-  <button class="tab active" id="tab-blackcode">Code Black</button>
-  <button class="tab" id="tab-open">Open Run</button>
+  <section class="more" id="more" hidden>
+    <div class="mono">Also coming up</div>
+    <div id="more-list"></div>
+  </section>
+
+  <section class="rules">
+    <div><span class="mono">01</span><p>Invite only</p></div>
+    <div><span class="mono">02</span><p>Captain pays for the team</p></div>
+    <div><span class="mono">03</span><p>Address drops on entry</p></div>
+  </section>
+
+  <footer>
+    <span class="mono">Melbourne</span>
+    <span class="mono"><a href="terms.html">Terms &amp; waiver</a></span>
+  </footer>
 </div>
-
-<main>
-  <div class="section-head"><span class="mono">Upcoming runs</span></div>
-  <div id="sessions"><div class="empty"><span class="mono">Loading…</span></div></div>
-</main>
-
-<section class="how">
-  <div class="section-head"><span class="mono">How it works</span></div>
-  <ol class="steps">
-    <li><span class="n">01</span><div><h3>Get the code</h3><p>Code Black is invite only. No code, no entry.</p></div></li>
-    <li><span class="n">02</span><div><h3>Captain locks the team</h3><p>One captain books and pays for the whole squad, then collects from the team. No chasing, no hassle.</p></div></li>
-    <li><span class="n">03</span><div><h3>Address drops</h3><p>The venue is released only once your entry is paid.</p></div></li>
-    <li><span class="n">04</span><div><h3>Winner eats</h3><p>Entry money builds the prize pot. Last team standing takes it.</p></div></li>
-  </ol>
-</section>
-
-<footer>
-  <div class="sign">We eat <em>daily.</em></div>
-  <div class="mono"><a href="terms.html">Terms &amp; waiver</a></div>
-</footer>
 
 <div id="overlay"><div class="modal" id="modal"></div></div>
 
 <script>
 const API="/api/runs";
-let SESSIONS=[], SETTINGS={}, activeTier="blackcode";
-
-async function load(){
-  try{
-    const r=await fetch(API);
-    const d=await r.json();
-    SESSIONS=d.sessions||[];
-    SETTINGS=d.settings||{};
-    document.getElementById("tabs").style.display=SETTINGS.open_enabled?"flex":"none";
-    if(!SETTINGS.open_enabled)activeTier="blackcode";
-    render();
-  }catch(e){
-    document.getElementById("sessions").innerHTML='<div class="empty">Couldn\'t load sessions. Please refresh.</div>';
-  }
-}
-
-document.getElementById("tab-open").onclick=()=>{activeTier="open";updateTabs();render();};
-document.getElementById("tab-blackcode").onclick=()=>{activeTier="blackcode";updateTabs();render();};
-function updateTabs(){
-  document.getElementById("tab-open").classList.toggle("active",activeTier==="open");
-  document.getElementById("tab-blackcode").classList.toggle("active",activeTier==="blackcode");
-}
+let SESSIONS=[], SETTINGS={}, HERO=null, shownPot=null, shownTeams=null;
 
 function fmtDate(s){if(!s)return"";const d=new Date(s+"T00:00:00");return d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"});}
+const money=n=>Math.round(n).toLocaleString("en-AU");
+function seen(id,v){try{if(v===undefined)return JSON.parse(localStorage.getItem("tdb-pot-"+id));localStorage.setItem("tdb-pot-"+id,JSON.stringify(v));}catch(e){return null;}}
 
-function render(){
-  const cont=document.getElementById("sessions");
-  const list=SESSIONS.filter(s=>s.tier===activeTier);
-  if(!list.length){
-    cont.innerHTML=`<div class="empty"><span class="mono">No runs scheduled</span><p>${activeTier==="blackcode"?"The next Code Black drops soon. If you're meant to be there, you'll get the code.":"No open runs right now. Check back soon."}</p></div>`;
-    return;
-  }
-  cont.innerHTML=list.map((s,idx)=>{
-    const bc=s.tier==="blackcode";
+async function load(first){
+  try{
+    const d=await fetch(API,{cache:"no-store"}).then(r=>r.json());
+    SETTINGS=d.settings||{};
+    SESSIONS=(d.sessions||[]).filter(s=>s.tier==="blackcode"||SETTINGS.open_enabled)
+      .sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+    render(first);
+  }catch(e){ if(first) document.getElementById("when").textContent="Couldn't load. Refresh to try again."; }
+}
+
+function render(first){
+  const today=new Date().toISOString().slice(0,10);
+  const upcoming=SESSIONS.filter(s=>!s.date||s.date>=today);
+  const bc=upcoming.filter(s=>s.tier==="blackcode");
+  HERO=bc.find(s=>!s.full)||bc[0]||null;
+  const cta=document.getElementById("cta");
+  const slots=document.getElementById("slots");
+
+  if(!HERO){
+    document.getElementById("when").textContent="Next run · Dropping soon";
+    document.getElementById("pot").classList.add("sealed");
+    document.getElementById("pot-num").textContent="—";
+    document.getElementById("sub").textContent="If you're meant to be there, you'll get the code.";
+    slots.innerHTML=Array.from({length:5},(_,i)=>`<div class="slot">0${i+1}</div>`).join("");
+    document.getElementById("locked").textContent="0 of 5 teams";
+    cta.disabled=true; cta.firstElementChild.textContent="No run scheduled";
+  } else {
+    const s=HERO;
+    document.getElementById("when").textContent=`Next run · ${fmtDate(s.date)} · ${s.start_time}`;
     const locked=Math.min(s.teams_count,s.max_teams);
-    const bars=Array.from({length:s.max_teams},(_,i)=>`<span class="bar ${i<locked?'on':''}"></span>`).join("");
-    const pot=bc?(s.pot_visible&&s.pot!=null?`<div class="stat"><span class="mono">Prize pot</span><b>$${Math.round(s.pot)}</b></div>`:`<div class="stat"><span class="mono">Prize pot</span><b class="dim">Sealed</b></div>`):`<div class="stat"><span class="mono">Spots left</span><b>${s.remaining}</b></div>`;
-    const cta=s.full?'Run full':(bc?'Enter access code':'Book in');
-    return `<article class="run ${bc?'bc':'op'}">
-      <div class="run-top"><span class="mono">${bc?'Code Black · Invitational':'Open Run'}</span><span class="mono">No. ${String(s.id).padStart(3,"0")}</span></div>
-      <div class="run-date">${fmtDate(s.date)}</div>
-      <div class="run-time">${s.start_time} — ${s.end_time}</div>
-      <div class="run-loc">${bc?'Location released on entry':(s.location||'')}</div>
-      <div class="run-stats">
-        <div class="stat"><span class="mono">Teams locked</span><b>${locked}<i>/${s.max_teams}</i></b></div>
-        ${pot}
-        <div class="stat"><span class="mono">Entry</span><b>$${s.price_per_head}<i>/head</i></b></div>
-      </div>
-      <div class="bars">${bars}</div>
-      <button class="cta ${s.full?'full':''}" data-sid="${s.id}" ${s.full?'disabled':''}><span>${cta}</span><span class="arrow">→</span></button>
-    </article>`;
-  }).join("");
-  cont.querySelectorAll(".cta:not(.full)").forEach(b=>b.onclick=()=>{
-    const s=SESSIONS.find(ss=>String(ss.id)===b.dataset.sid);
-    if(!s)return;
-    if(s.tier==="blackcode"){ openCodeGate(s); } else { openBookingModal(s); }
+    const prevTeams=shownTeams;
+    slots.innerHTML=Array.from({length:s.max_teams},(_,i)=>{
+      const on=i<locked, isNew=on&&prevTeams!=null&&i>=prevTeams;
+      return `<div class="slot ${on?'on':''} ${isNew?'new':''}">${String(i+1).padStart(2,"0")}${on?' · IN':''}</div>`;
+    }).join("");
+    shownTeams=locked;
+    document.getElementById("locked").textContent=`${locked} of ${s.max_teams} teams locked`;
+    const potEl=document.getElementById("pot");
+    if(s.pot==null){
+      potEl.classList.add("sealed");
+      document.getElementById("pot-num").textContent="Sealed";
+    } else {
+      potEl.classList.remove("sealed");
+      const from=shownPot!=null?shownPot:(first?(seen(s.id)??0):s.pot);
+      countTo(from,s.pot);
+      seen(s.id,s.pot);
+    }
+    cta.disabled=!!s.full;
+    cta.firstElementChild.textContent=s.full?"Run full":"Enter code";
+    cta.onclick=()=>openCodeGate(s);
+  }
+
+  // Everything else that's coming up
+  const rest=upcoming.filter(s=>s!==HERO);
+  document.getElementById("more").hidden=!rest.length;
+  document.getElementById("more-list").innerHTML=rest.map(s=>`<button class="row" data-sid="${s.id}" ${s.full?'disabled':''}>
+      <span><span class="mono">${s.tier==="blackcode"?"Code Black":"Open run"}</span><br><b>${fmtDate(s.date)}</b></span>
+      <span class="mono">${s.full?"Full":(s.tier==="blackcode"?`${Math.min(s.teams_count,s.max_teams)}/${s.max_teams} teams →`:`$${s.price_per_head} · Book →`)}</span>
+    </button>`).join("");
+  document.querySelectorAll("#more-list .row").forEach(b=>b.onclick=()=>{
+    const s=SESSIONS.find(x=>String(x.id)===b.dataset.sid); if(!s)return;
+    s.tier==="blackcode"?openCodeGate(s):openBookingModal(s);
   });
+}
+
+// Hero loop: plays public/hero.mp4 if it's there, stays plain black if not.
+(function(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const v=document.getElementById("reel-video");
+  v.addEventListener("canplay",()=>{document.getElementById("reel").classList.add("ready");v.play().catch(()=>{});},{once:true});
+  v.src="hero.mp4";
+})();
+
+// Pot counter: rolls up from the last number the visitor saw.
+let raf=null;
+function countTo(from,to){
+  const el=document.getElementById("pot-num");
+  if(raf)cancelAnimationFrame(raf);
+  if(to>from&&shownPot!=null){
+    const p=document.getElementById("plus");
+    p.textContent=`+$${money(to-from)}`; p.classList.remove("go"); void p.offsetWidth; p.classList.add("go");
+    const pot=document.getElementById("pot"); pot.classList.remove("bump"); void pot.offsetWidth; pot.classList.add("bump");
+  }
+  shownPot=to;
+  if(from===to||matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=money(to);return;}
+  const t0=performance.now(), dur=from===0?1800:1200;
+  const step=t=>{const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3);
+    el.textContent=money(from+(to-from)*e); if(k<1)raf=requestAnimationFrame(step);};
+  raf=requestAnimationFrame(step);
 }
 
 function closeModal(){document.getElementById("overlay").classList.remove("show");}
@@ -248,7 +254,7 @@ function openCodeGate(session){
   m.className="modal blackcode";
   m.innerHTML=`
     <div class="mono">Invitational · Access required</div>
-    <h2>Code <em>Black</em></h2>
+    <h2>Code Black</h2>
     <div class="mt">${fmtDate(session.date)} · ${session.start_time}–${session.end_time}</div>
     <div class="field"><label>Access Code</label><input id="cg-code" type="text" placeholder="Invite code" autocomplete="off"></div>
     <p class="note">One captain books and pays for the whole team. Collect from your squad yourself.</p>
@@ -275,7 +281,7 @@ function openBookingModal(session,code){
   m.className="modal"+(bc?" blackcode":"");
   m.innerHTML=`
     <div class="mono">${bc?'Code Black · Team entry':'Open Run'}</div>
-    <h2>${bc?'Lock in your <em>team</em>':'Book your <em>spot</em>'}</h2>
+    <h2>${bc?'Lock in your team':'Book your spot'}</h2>
     <div class="mt">${fmtDate(session.date)} · ${session.start_time}–${session.end_time} · $${session.price_per_head}/head</div>
     <div class="booking-type" style="display:${SETTINGS.free_agents_enabled?'flex':'none'}">
       <button class="bt-btn active" id="bt-team">Full Team</button>
@@ -295,7 +301,7 @@ function openBookingModal(session,code){
         <div class="field"><label>Team Name</label><input id="tm-name" type="text" placeholder="Team name"></div>
         <div class="field"><label>Captain Name</label><input id="tm-cname" type="text" placeholder="Your name"></div>
         <div class="field"><label>Captain Mobile</label><input id="tm-cmobile" type="tel" placeholder="04xx xxx xxx"></div>
-        <label style="display:block;font-size:11px;color:var(--grey);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Players (up to ${session.max_players_per_team})</label>
+        <label class="player-label">Players (up to ${session.max_players_per_team})</label>
         <div class="player-list" id="player-list">
           <input type="text" placeholder="Player 1 name" class="player-input">
         </div>
@@ -384,13 +390,15 @@ async function goToCheckout(errEl,payload,headCount){
   }
 }
 
-load();
+
+load(true);
+setInterval(()=>{ if(!document.hidden) load(false); },15000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) load(false); });
+document.getElementById("overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") closeModal(); });
 </script>
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",function(){
-  navigator.serviceWorker.getRegistrations().then(function(regs){
-    regs.forEach(function(r){r.unregister();});
-  }).catch(function(){});
+  navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister();});}).catch(function(){});
 });}
 </script>
 </body>

@@ -15,6 +15,30 @@ const STORE = "dailybread";
 const KEY = "runs";
 const DEFAULT_ADMIN_FEE = 60;
 const PRICE_PER_HEAD = { open: 12, blackcode: 20 };
+// Until real court hire is entered, the live pot allows for this hourly rate
+// so the public number never drops when the real figure goes in.
+const COURT_HIRE_PER_HOUR = 67;
+
+// "7:00 PM", "19:00", "7pm" -> minutes after midnight (or null).
+function toMinutes(t) {
+  const m = String(t || "").trim().toLowerCase().match(/^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/);
+  if (!m) return null;
+  let h = Number(m[1]) % 24;
+  const min = Number(m[2] || 0);
+  if (m[3] === "pm" && h < 12) h += 12;
+  if (m[3] === "am" && h === 12) h = 0;
+  return h * 60 + min;
+}
+function hoursOf(session) {
+  const a = toMinutes(session.start_time), b = toMinutes(session.end_time);
+  if (a == null || b == null) return 2;
+  const mins = b > a ? b - a : b + 1440 - a;
+  return Math.max(1, mins / 60);
+}
+function courtHireFor(session) {
+  const entered = Number(session.court_hire) || 0;
+  return entered > 0 ? entered : Math.round(hoursOf(session) * COURT_HIRE_PER_HOUR);
+}
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -67,7 +91,8 @@ function calcPot(session) {
   if (session.tier !== "blackcode") return null;
   const paidPlayers = playerCount(session);
   const collected = paidPlayers * PRICE_PER_HEAD.blackcode;
-  const pot = collected - (Number(session.court_hire) || 0) - (Number(session.admin_fee) || DEFAULT_ADMIN_FEE);
+  const fee = session.admin_fee != null ? Number(session.admin_fee) : DEFAULT_ADMIN_FEE;
+  const pot = collected - courtHireFor(session) - fee;
   return Math.max(0, Math.round(pot * 100) / 100);
 }
 
@@ -91,8 +116,9 @@ function publicSession(session) {
     price_per_head: PRICE_PER_HEAD[session.tier] || PRICE_PER_HEAD.open,
   };
   if (session.tier === "blackcode") {
-    base.pot_visible = !!session.pot_visible;
-    base.pot = session.pot_visible ? calcPot(session) : null;
+    // Live pot is on the landing page unless switched off in admin.
+    base.pot_visible = session.pot_visible !== false;
+    base.pot = base.pot_visible ? calcPot(session) : null;
     // Location is intentionally withheld for Code Black in the public list —
     // it's only ever returned directly to someone who has just paid, via the
     // booking-confirmation response, never through the general session list.
@@ -106,7 +132,7 @@ function publicAdminSession(session) {
   return {
     ...publicSession(session),
     location: session.location || "",
-    court_hire: session.court_hire, admin_fee: session.admin_fee ?? DEFAULT_ADMIN_FEE,
+    court_hire: session.court_hire, court_hire_used: courtHireFor(session), admin_fee: session.admin_fee ?? DEFAULT_ADMIN_FEE,
     code: session.tier === "blackcode" ? (session.code || "") : undefined,
     pot: calcPot(session),
     teams: session.teams.map((t) => ({
@@ -194,7 +220,7 @@ export default async (req) => {
           code: tier === "blackcode" ? code.trim() : "",
           max_teams: Number(max_teams) || 5,
           max_players_per_team: Number(max_players_per_team) || 7,
-          pot_visible: false,
+          pot_visible: true,
           teams: [], free_agents: [],
           created_at: new Date().toISOString(),
         };

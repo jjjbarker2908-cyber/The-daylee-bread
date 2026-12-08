@@ -214,8 +214,8 @@ function render(){
         <div class="sc-field">Max Teams <input data-maxteams="${s.id}" value="${s.max_teams}"></div>
         <div class="sc-field">Per Team <input data-maxplayers="${s.id}" value="${s.max_players_per_team}"></div>
       </div>
-      ${bc?`<div class="pot-line">Live Pot: <b>$${Number(s.pot).toFixed(2)}</b> (based on ${s.players_count} paid players − $${s.court_hire} court − $${s.admin_fee} admin)</div>
-      <label class="pot-toggle" style="margin-top:8px;"><input type="checkbox" data-potvis="${s.id}" ${s.pot_visible?'checked':''}> Show pot total to paid entrants</label>`:''}
+      ${bc?`<div class="pot-line">Live Pot: <b>$${Number(s.pot).toFixed(2)}</b> (${s.players_count} paid players − $${s.court_hire_used} court${Number(s.court_hire)>0?'':' (est. $67/hr)'} − $${s.admin_fee} admin)</div>
+      <label class="pot-toggle" style="margin-top:8px;"><input type="checkbox" data-potvis="${s.id}" ${s.pot_visible?'checked':''}> Show live pot on the landing page</label>`:''}
       <table><thead><tr><th>Team</th><th>Captain</th><th>Mobile</th><th>Players</th><th>Paid</th><th>Status</th><th></th></tr></thead>
       <tbody>${rows||'<tr><td colspan="7" class="empty-row">No teams or players yet</td></tr>'}</tbody></table>
       <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;">

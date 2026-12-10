@@ -61,6 +61,15 @@ export default async (req) => {
   if (event.type === "checkout.session.completed") {
     const checkoutSession = event.data.object;
     const meta = checkoutSession.metadata || {};
+    // Only Daily Bread checkouts. Payments from other sites on the same Stripe
+    // account (e.g. Building Blocks) are acknowledged and ignored. Older Daily
+    // Bread checkouts made before the tag existed still have a bookingType.
+    const ours = meta.app === "daily-bread" || (!meta.app && (meta.bookingType === "team" || meta.bookingType === "agent"));
+    if (!ours) {
+      return new Response(JSON.stringify({ received: true, ignored: true }), {
+        status: 200, headers: { "content-type": "application/json" },
+      });
+    }
 
     try {
       const store = getStore(STORE);

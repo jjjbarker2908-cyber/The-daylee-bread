@@ -26,6 +26,15 @@
   .clip.off video{opacity:.35;}
   .clip .cbar{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 8px;color:var(--grey);}
   .clip button{background:none;border:none;color:var(--orange);font-size:11.5px;cursor:pointer;padding:0;}
+  .places{position:relative;}
+  .places-list{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#111;border:1px solid var(--line);border-radius:8px;z-index:50;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.6);}
+  .places-list button{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);color:#fff;padding:10px 12px;font-size:13px;cursor:pointer;font-family:inherit;}
+  .places-list button:last-child{border-bottom:none;}
+  .places-list button:hover,.places-list button.on{background:#1f1f1f;}
+  .places-list small{display:block;color:var(--grey);font-size:11.5px;margin-top:2px;}
+  .places-pin{font-size:11px;color:var(--green);margin-top:4px;min-height:14px;}
+  .hidden-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:10.5px;letter-spacing:.5px;background:rgba(239,82,54,.15);color:var(--orange);vertical-align:middle;}
+  .session-card.is-hidden{opacity:.75;border-style:dashed;}
   .create-panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:20px;}
   .create-panel h3{font-family:'Anton';font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--orange);margin:0 0 12px;}
   .cp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;}
@@ -102,14 +111,15 @@
         </div>
         <div><label>Access Code (Code Black only)</label><input id="cp-code" type="text" placeholder="e.g. BLACKOUT26"></div>
         <div><label>Date</label><input id="cp-date" type="date"></div>
-        <div><label>Start Time</label><input id="cp-start" type="text" placeholder="7:00 PM"></div>
-        <div><label>End Time</label><input id="cp-end" type="text" placeholder="9:00 PM"></div>
-        <div><label>Location</label><input id="cp-loc" type="text" placeholder="Court address (hidden for Code Black until paid)"></div>
+        <div><label>Start Time</label><select id="cp-start"></select></div>
+        <div><label>End Time</label><select id="cp-end"></select></div>
+        <div><label>Location</label><div class="places"><input id="cp-loc" type="text" autocomplete="off" placeholder="Start typing a venue or address"></div><div class="places-pin" id="cp-loc-pin"></div></div>
         <div><label>Court Hire ($)</label><input id="cp-hire" type="number" min="0" step="0.01" value="0" placeholder="Enter once teams are confirmed"></div>
         <div><label>Admin Fee ($, flat)</label><input id="cp-fee" type="number" min="0" step="0.01" value="60"></div>
         <div><label>Max Teams</label><input id="cp-maxteams" type="number" min="1" value="5"></div>
         <div><label>Max Players Per Team</label><input id="cp-maxplayers" type="number" min="1" value="7"></div>
       </div>
+      <label class="pot-toggle" style="margin-top:12px;"><input type="checkbox" id="cp-hidden"> Hide from the main page for now (you can show it later)</label>
       <div class="cp-actions"><button class="util" id="cp-create">Create Session</button></div>
     </div>
 
@@ -221,14 +231,18 @@ document.getElementById("cp-create").onclick=async()=>{
   const date=document.getElementById("cp-date").value;
   const start_time=document.getElementById("cp-start").value.trim();
   const end_time=document.getElementById("cp-end").value.trim();
-  const location=document.getElementById("cp-loc").value.trim();
+  const locEl=document.getElementById("cp-loc");
+  const location=locEl.value.trim();
+  const location_lat=locEl.dataset.lat||null, location_lon=locEl.dataset.lon||null;
+  const hidden=document.getElementById("cp-hidden").checked;
   const court_hire=+document.getElementById("cp-hire").value||0;
   const admin_fee=+document.getElementById("cp-fee").value||0;
   const max_teams=+document.getElementById("cp-maxteams").value||5;
   const max_players_per_team=+document.getElementById("cp-maxplayers").value||7;
   if(!date||!start_time||!end_time){alert("Please fill in date and times.");return;}
   if(tier==="blackcode"&&!code){alert("Code Black sessions need an access code.");return;}
-  const r=await api("admin-create-session",{tier,code,date,start_time,end_time,location,court_hire,admin_fee,max_teams,max_players_per_team});
+  if(timeToMin(end_time)<=timeToMin(start_time)&&timeToMin(end_time)>360){alert("The end time needs to be after the start time.");return;}
+  const r=await api("admin-create-session",{tier,code,date,start_time,end_time,location,location_lat,location_lon,hidden,court_hire,admin_fee,max_teams,max_players_per_team});
   if(r.ok){toast("Session created");load();}
   else alert(r.error||"Couldn't create session.");
 };
@@ -257,22 +271,24 @@ function render(){
         <td>—</td>
       </tr>`).join("");
     const rows=teamRows+agentRows;
-    return `<div class="session-card ${bc?'blackcode':''}">
+    return `<div class="session-card ${bc?'blackcode':''} ${s.hidden?'is-hidden':''}">
       <div class="sc-head">
         <div>
-          <div class="sc-title">${fmtDate(s.date)} · ${s.start_time}–${s.end_time}</div>
+          <div class="sc-title">${fmtDate(s.date)} · ${s.start_time}–${s.end_time}${s.hidden?'<span class="hidden-badge">HIDDEN</span>':''}</div>
           <div class="sc-meta">${s.players_count}/${s.capacity} players · ${s.teams_count} team${s.teams_count===1?'':'s'}${bc?' · code: '+s.code:''}</div>
         </div>
         <div class="sc-tier ${bc?'blackcode':'open'}">${bc?'CODE BLACK':'OPEN'}</div>
       </div>
       <div class="sc-row">
-        <div class="sc-field">Location <input class="wide" data-loc="${s.id}" value="${s.location||''}"></div>
+        <div class="sc-field">Location <span class="places"><input class="wide" data-loc="${s.id}" autocomplete="off" value="${escA(s.location||'')}"></span>${s.location_lat!=null?'<span title="Pinned on the map" style="color:var(--green)">📍</span>':''}</div>
         <div class="sc-field">Court Hire $<input data-hire="${s.id}" value="${s.court_hire}"></div>
         <div class="sc-field">Admin Fee $<input data-fee="${s.id}" value="${s.admin_fee}"></div>
         <div class="sc-field">Max Teams <input data-maxteams="${s.id}" value="${s.max_teams}"></div>
         <div class="sc-field">Per Team <input data-maxplayers="${s.id}" value="${s.max_players_per_team}"></div>
       </div>
-      ${bc?`<div class="pot-line">Live Pot: <b>$${Number(s.pot).toFixed(2)}</b> (${s.players_count} paid players − $${s.court_hire_used} court${Number(s.court_hire)>0?'':' (est. $67/hr)'} − $${s.admin_fee} admin)</div>
+      <label class="pot-toggle" style="margin-top:10px;"><input type="checkbox" data-show="${s.id}" ${s.hidden?'':'checked'}> Show this run on the main page</label>
+      ${bc?`<div class="pot-line">Pot on the site: <b>$${Number(s.collected).toFixed(2)}</b> (collected so far, excludes fees)</div>
+      <div class="pot-line" style="margin-top:4px;">Winners get about: <b>$${Number(s.pot).toFixed(2)}</b> (after $${s.court_hire_used} court${Number(s.court_hire)>0?'':' (est. $67/hr)'} − $${s.admin_fee} admin)</div>
       <label class="pot-toggle" style="margin-top:8px;"><input type="checkbox" data-potvis="${s.id}" ${s.pot_visible?'checked':''}> Show live pot on the landing page</label>`:''}
       <table><thead><tr><th>Team</th><th>Captain</th><th>Mobile</th><th>Players</th><th>Paid</th><th>Status</th><th></th></tr></thead>
       <tbody>${rows||'<tr><td colspan="7" class="empty-row">No teams or players yet</td></tr>'}</tbody></table>
@@ -284,7 +300,11 @@ function render(){
   }).join("");
 
   // bind session field edits (autosave on change)
-  cont.querySelectorAll("[data-loc]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.loc,{location:e.target.value}));
+  cont.querySelectorAll("[data-loc]").forEach(i=>{
+    attachPlaces(i,p=>saveSession(i.dataset.loc,{location:p.label,location_lat:p.lat,location_lon:p.lon}));
+    i.onchange=()=>setTimeout(()=>{ if(i.dataset.picked){delete i.dataset.picked;return;} saveSession(i.dataset.loc,{location:i.value.trim()}); },250);
+  });
+  cont.querySelectorAll("[data-show]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.show,{hidden:!e.target.checked}));
   cont.querySelectorAll("[data-hire]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.hire,{court_hire:+e.target.value||0}));
   cont.querySelectorAll("[data-fee]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.fee,{admin_fee:+e.target.value||0}));
   cont.querySelectorAll("[data-maxteams]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.maxteams,{max_teams:+e.target.value||5}));
@@ -326,6 +346,69 @@ function render(){
   });
   cont.querySelectorAll("[data-move]").forEach(b=>b.onclick=()=>openMove(+b.dataset.move,+b.dataset.sid,b.dataset.mname));
 }
+
+function escA(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+// ---- Time dropdowns: every 15 minutes, 6:00 AM to 11:45 PM ----
+function timeLabel(m){const h=Math.floor(m/60),mm=m%60;return `${(h%12)||12}:${String(mm).padStart(2,"0")} ${h<12?"AM":"PM"}`;}
+function timeToMin(t){const x=String(t).match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);if(!x)return -1;let h=+x[1]%12;if(/pm/i.test(x[3]))h+=12;return h*60+ +x[2];}
+(()=>{
+  const opts=[];for(let m=6*60;m<24*60;m+=15)opts.push(`<option>${timeLabel(m)}</option>`);
+  const st=document.getElementById("cp-start"), en=document.getElementById("cp-end");
+  st.innerHTML=opts.join(""); en.innerHTML=opts.join("")+`<option>12:00 AM</option>`;
+  st.value="7:00 PM"; en.value="9:00 PM";
+  // Moving the start keeps the run the same length.
+  let prev=timeToMin(st.value);
+  st.onchange=()=>{const len=timeToMin(en.value)-prev;const now=timeToMin(st.value);const want=Math.min(now+(len>0?len:120),24*60);
+    en.value=want>=24*60?"12:00 AM":timeLabel(want);prev=now;};
+  const d=document.getElementById("cp-date"); if(!d.value){const t=new Date();d.min=t.toISOString().slice(0,10);}
+  d.addEventListener("click",()=>{try{d.showPicker&&d.showPicker();}catch(e){}}); // tap anywhere on the box for the calendar
+})();
+
+// ---- Address suggestions (OpenStreetMap via Photon: free, no account) ----
+function placeLabel(p){
+  const pr=p.properties||{};
+  const street=[pr.housenumber,pr.street].filter(Boolean).join(" ");
+  const area=pr.district||pr.locality||pr.city||pr.county||"";
+  const first=pr.name||street||area;
+  const rest=[pr.name&&street&&street!==pr.name?street:"",area!==first?area:"",pr.state,pr.postcode].filter(Boolean);
+  return {title:first, sub:rest.join(", "), label:[first].concat(rest.filter(x=>x!==pr.postcode)).join(", "),
+    lat:p.geometry?.coordinates?.[1], lon:p.geometry?.coordinates?.[0]};
+}
+function attachPlaces(input,onPick){
+  const host=input.closest(".places")||input.parentElement;
+  let list=null, timer=null, items=[], sel=-1, reqId=0;
+  const close=()=>{if(list){list.remove();list=null;}sel=-1;};
+  const pick=p=>{input.value=p.label;input.dataset.lat=p.lat;input.dataset.lon=p.lon;input.dataset.picked="1";close();
+    const pin=document.getElementById(input.id+"-pin"); if(pin)pin.textContent="📍 Pinned: tapping the address will open maps right on it";
+    onPick&&onPick(p);};
+  input.addEventListener("input",()=>{
+    delete input.dataset.lat; delete input.dataset.lon;
+    const pin=document.getElementById(input.id+"-pin"); if(pin)pin.textContent="";
+    clearTimeout(timer); const q=input.value.trim(); if(q.length<3){close();return;}
+    timer=setTimeout(async()=>{
+      const my=++reqId;
+      try{
+        const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=en&lat=-37.81&lon=144.96`).then(x=>x.json());
+        if(my!==reqId)return;
+        items=(r.features||[]).filter(f=>!f.properties||!f.properties.countrycode||f.properties.countrycode==="AU").map(placeLabel).filter(p=>p.lat!=null);
+        close(); if(!items.length)return;
+        list=document.createElement("div"); list.className="places-list";
+        list.innerHTML=items.map((p,i)=>`<button type="button" data-i="${i}">${escA(p.title)}${p.sub?`<small>${escA(p.sub)}</small>`:''}</button>`).join("");
+        list.querySelectorAll("button").forEach(b=>b.addEventListener("mousedown",e=>{e.preventDefault();pick(items[+b.dataset.i]);}));
+        host.appendChild(list);
+      }catch(e){ close(); } // no suggestions: typing the address still works
+    },300);
+  });
+  input.addEventListener("keydown",e=>{
+    if(!list)return; const bs=[...list.querySelectorAll("button")];
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=(sel+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle("on",i===sel));}
+    else if(e.key==="Enter"&&sel>=0){e.preventDefault();pick(items[sel]);}
+    else if(e.key==="Escape")close();
+  });
+  input.addEventListener("blur",()=>setTimeout(close,150));
+}
+attachPlaces(document.getElementById("cp-loc"));
 
 async function saveSession(id,fields){
   await api("admin-update-session",{id:+id,...fields});

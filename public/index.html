@@ -60,6 +60,9 @@
   @keyframes plus{10%{opacity:1;transform:translateY(-6px);}75%{opacity:1;}100%{opacity:0;transform:translateY(-22px);}}
   .pot-meta{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid rgba(232,194,122,.18);font-size:12px;font-weight:500;color:var(--silver);}
   .pot-meta b{color:var(--bone);font-weight:700;}
+  .pot-note{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--mute);margin-top:2px;}
+  .addr{display:block;margin:6px 0 0;font-family:var(--display);font-size:24px;line-height:1.1;text-transform:uppercase;color:var(--gold);text-decoration:none;}
+  .addr span{display:block;margin-top:6px;font-family:var(--body);font-size:11px;font-weight:700;letter-spacing:2px;color:var(--silver);}
 
   /* The five */
   .five-head{display:flex;justify-content:space-between;align-items:baseline;margin:34px 2px 12px;}
@@ -168,6 +171,7 @@
         <span class="live-tag"><span class="live"></span>LIVE</span>
       </div>
       <div class="pot" id="pot"><span class="cur">$</span><span class="num" id="pot-num">0</span><span class="plus" id="plus"></span></div>
+      <div class="pot-note" id="pot-note">Collected so far · Excludes fees</div>
       <div class="pot-meta"><span><b>$20</b> / head</span><span>Winner takes all</span></div>
     </section>
 
@@ -230,6 +234,7 @@ function render(first){
     document.getElementById("when").textContent="Next run · Dropping soon";
     document.getElementById("pot").classList.add("sealed");
     document.getElementById("pot-num").textContent="—";
+    document.getElementById("pot-note").hidden=true;
     document.getElementById("sub").textContent="If you're meant to be there, you'll get the code.";
     slots.innerHTML=Array.from({length:5},(_,i)=>slotHTML(i,false,false)).join("");
     document.getElementById("locked").textContent="0 of 5 locked";
@@ -246,6 +251,7 @@ function render(first){
     shownTeams=locked;
     document.getElementById("locked").textContent=`${locked} of ${s.max_teams} locked`;
     const potEl=document.getElementById("pot");
+    document.getElementById("pot-note").hidden=s.pot==null;
     if(s.pot==null){
       potEl.classList.add("sealed");
       document.getElementById("pot-num").textContent="Sealed";
@@ -365,9 +371,9 @@ function openBookingModal(session,code){
         <div class="field"><label>Team Name</label><input id="tm-name" type="text" placeholder="Team name"></div>
         <div class="field"><label>Captain Name</label><input id="tm-cname" type="text" placeholder="Your name"></div>
         <div class="field"><label>Captain Mobile</label><input id="tm-cmobile" type="tel" placeholder="04xx xxx xxx"></div>
-        <label class="player-label">Players (up to ${session.max_players_per_team})</label>
+        <label class="player-label">Players (${minPlayers(session)>1?`at least ${minPlayers(session)}, `:''}up to ${session.max_players_per_team})</label>
         <div class="player-list" id="player-list">
-          <input type="text" placeholder="Player 1 name" class="player-input">
+          ${Array.from({length:minPlayers(session)},(_,i)=>`<input type="text" placeholder="Player ${i+1} name" class="player-input">`).join("")}
         </div>
         <button class="add-player" id="add-player">+ Add Player</button>
         ${agreeBlock()}
@@ -386,6 +392,7 @@ function openBookingModal(session,code){
         updateAmount();
       };
       list.querySelectorAll(".player-input").forEach(i=>i.oninput=updateAmount);
+      updateAmount();
       function updateAmount(){
         const filled=[...list.querySelectorAll(".player-input")].filter(i=>i.value.trim()).length;
         document.getElementById("amt-note").innerHTML=`Total: <b>$${(filled*session.price_per_head).toFixed(2)}</b> (${filled} player${filled===1?'':'s'})`;
@@ -412,6 +419,14 @@ function openBookingModal(session,code){
   }
 }
 
+function minPlayers(session){ return session.tier==="blackcode"?5:1; }
+// Opens Apple Maps on iPhone/iPad/Mac, Google Maps everywhere else.
+function mapsUrl(r,forceGoogle){
+  const hasLL=r.location_lat!=null&&r.location_lon!=null;
+  const apple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&!forceGoogle;
+  if(apple) return `https://maps.apple.com/?q=${encodeURIComponent(r.location)}${hasLL?`&ll=${r.location_lat},${r.location_lon}`:''}`;
+  return `https://www.google.com/maps/search/?api=1&query=${hasLL?`${r.location_lat},${r.location_lon}`:encodeURIComponent(r.location)}`;
+}
 async function submitTeam(session,code){
   const teamName=document.getElementById("tm-name").value.trim();
   const captainName=document.getElementById("tm-cname").value.trim();
@@ -420,7 +435,9 @@ async function submitTeam(session,code){
   const agreed=document.getElementById("bk-agree").checked;
   const mediaConsent=document.getElementById("bk-media").checked;
   const err=document.getElementById("bk-err");
-  if(!teamName||!captainName||!captainMobile||!players.length){err.textContent="Please fill in team name, captain details, and at least one player.";return;}
+  if(!teamName||!captainName||!captainMobile){err.textContent="Please fill in the team name and captain details.";return;}
+  const min=minPlayers(session);
+  if(players.length<min){err.textContent=min>1?`Code Black teams need at least ${min} players. Add every player's name.`:"Add at least one player.";return;}
   if(!agreed){err.textContent="Please tick the box to agree to the Terms & Conditions.";return;}
   await goToCheckout(err,{sessionId:session.id,bookingType:"team",teamName,captainName,captainMobile,players,code,agreed,mediaConsent},players.length);
 }
@@ -466,10 +483,10 @@ async function goToCheckout(errEl,payload,headCount){
     if(r.ok){
       showNotice(r.name?`${r.name} is in`:"You're in",
         `${fmtDate(r.date)} · ${r.start_time}–${r.end_time}`,
-        r.location?`<div class="mono" style="margin-top:18px">Address</div><p style="font-size:22px;font-weight:800;font-stretch:75%;text-transform:uppercase;margin:6px 0 0">${esc(r.location)}</p><p class="note" style="margin-top:10px">Keep it to your team.</p><button class="confirm" id="nt-share" style="margin-top:14px;background:transparent;color:var(--bone);border:1px solid var(--hair-2)">Send to your team</button>`:`<p class="note" style="margin-top:14px">The address will be sent to you before the run.</p>`);
+        r.location?`<div class="mono" style="margin-top:18px">Address</div><a class="addr" href="${esc(mapsUrl(r))}" target="_blank" rel="noopener">${esc(r.location)}<span>Tap for directions →</span></a><p class="note" style="margin-top:10px">Keep it to your team.</p><button class="confirm" id="nt-share" style="margin-top:14px;background:transparent;color:var(--bone);border:1px solid var(--hair-2)">Send to your team</button>`:`<p class="note" style="margin-top:14px">The address will be sent to you before the run.</p>`);
       const sh=document.getElementById("nt-share");
       if(sh){
-        const msg=`The Daily Bread · Code Black\n${fmtDate(r.date)} · ${r.start_time}–${r.end_time}\n${r.location}\nWe're locked in. Don't share this.`;
+        const msg=`The Daily Bread · Code Black\n${fmtDate(r.date)} · ${r.start_time}–${r.end_time}\n${r.location}\n${mapsUrl(r,true)}\nWe're locked in. Don't share this.`;
         sh.onclick=async()=>{
           try{ if(navigator.share){ await navigator.share({text:msg}); return; } }catch(e){ if(e&&e.name==="AbortError")return; }
           try{ await navigator.clipboard.writeText(msg); sh.textContent="Copied. Paste it in your team chat"; }

@@ -4,6 +4,11 @@ import { getStore } from "@netlify/blobs";
 const STORE = "dailybread";
 const KEY = "runs";
 const PRICE_PER_HEAD = { open: 12, blackcode: 20 };
+const MIN_PLAYERS = { blackcode: 5, open: 1 };
+// Every Daily Bread checkout carries this tag. The webhook ignores anything
+// without it, so other sites on the same Stripe account (Building Blocks)
+// can never add bookings here.
+const APP_TAG = "daily-bread";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -36,6 +41,7 @@ export default async (req) => {
       const checkout = await new Stripe(secret).checkout.sessions.retrieve(cs);
       if (checkout.payment_status !== "paid") return json({ ok: false, error: "Payment not completed." }, 402);
       const meta = checkout.metadata || {};
+      if (meta.app && meta.app !== APP_TAG) return json({ ok: false, error: "Couldn't find that booking." }, 404);
       const data = await getStore(STORE).get(KEY, { type: "json" });
       const session = data && data.sessions.find((s) => String(s.id) === String(meta.sessionId));
       if (!session) return json({ ok: false, error: "Run not found." }, 404);
@@ -43,6 +49,7 @@ export default async (req) => {
         ok: true, tier: session.tier, date: session.date,
         start_time: session.start_time, end_time: session.end_time,
         location: session.location || "",
+        location_lat: session.location_lat ?? null, location_lon: session.location_lon ?? null,
         name: meta.teamName || meta.agentName || "",
       });
     } catch (e) {
@@ -70,7 +77,7 @@ export default async (req) => {
     const data = await store.get(KEY, { type: "json" });
     if (!data) return json({ ok: false, error: "No sessions." }, 404);
     const session = findSession(data, sessionId);
-    if (!session) return json({ ok: false, error: "Session not found." }, 404);
+    if (!session || session.hidden) return json({ ok: false, error: "Session not found." }, 404);
 
     const settings = { open_enabled: false, free_agents_enabled: false, ...(data.settings || {}) };
     if (session.tier !== "blackcode" && !settings.open_enabled)
@@ -90,6 +97,9 @@ export default async (req) => {
       const list = (players || []).map((p) => (p || "").trim()).filter(Boolean);
       if (!teamName?.trim() || !captainName?.trim() || !captainMobile?.trim() || !list.length)
         return json({ ok: false, error: "Team name, captain details, and at least one player are required." }, 400);
+      const minPlayers = MIN_PLAYERS[session.tier] || 1;
+      if (list.length < minPlayers)
+        return json({ ok: false, error: `Teams need at least ${minPlayers} players.` }, 400);
       if (list.length > (session.max_players_per_team || 7))
         return json({ ok: false, error: `Teams can have at most ${session.max_players_per_team || 7} players.` }, 400);
       if (session.teams.length >= (session.max_teams || 5))
@@ -143,11 +153,13 @@ export default async (req) => {
       // Nothing is written to the schedule until the webhook confirms this
       // payment — so there's no risk of a paid-but-unconfirmed gap.
       metadata: {
+        app: APP_TAG,
         sessionId: String(sessionId),
         agreed: "1",
         mediaConsent: mediaConsent ? "1" : "0",
         ...metaExtra,
       },
+      client_reference_id: `${APP_TAG}-${sessionId}`,
       success_url: `${origin}/?paid=1&cs={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/?paid=0`,
     });

@@ -85,15 +85,20 @@ function capacity(session) {
   return (session.max_teams || 5) * (session.max_players_per_team || 7);
 }
 
-// Prize pot math for Code Black: total actually paid in
+// Total entry money actually paid in for a Code Black run.
+function collectedFor(session) {
+  const per = PRICE_PER_HEAD.blackcode;
+  const paid = (x, heads) => (x.amount_paid != null ? Number(x.amount_paid) || 0 : heads * per);
+  return (
+    session.teams.reduce((sum, t) => sum + paid(t, t.players?.length || 0), 0) +
+    (session.free_agents || []).filter((a) => a.payment_status === "paid").reduce((sum, a) => sum + paid(a, 1), 0)
+  );
+}
+// What the winners actually take home: total actually paid in
 // minus court hire minus the flat admin fee. Never negative.
 function calcPot(session) {
   if (session.tier !== "blackcode") return null;
-  const per = PRICE_PER_HEAD.blackcode;
-  const paid = (x, heads) => (x.amount_paid != null ? Number(x.amount_paid) || 0 : heads * per);
-  const collected =
-    session.teams.reduce((sum, t) => sum + paid(t, t.players?.length || 0), 0) +
-    (session.free_agents || []).filter((a) => a.payment_status === "paid").reduce((sum, a) => sum + paid(a, 1), 0);
+  const collected = collectedFor(session);
   const fee = session.admin_fee != null ? Number(session.admin_fee) : DEFAULT_ADMIN_FEE;
   const pot = collected - courtHireFor(session) - fee;
   return Math.max(0, Math.round(pot * 100) / 100);
@@ -119,9 +124,10 @@ function publicSession(session) {
     price_per_head: PRICE_PER_HEAD[session.tier] || PRICE_PER_HEAD.open,
   };
   if (session.tier === "blackcode") {
-    // Live pot is on the landing page unless switched off in admin.
+    // Live pot on the landing page: the total collected so far (labelled
+    // "Excludes fees" on the page), unless switched off in admin.
     base.pot_visible = session.pot_visible !== false;
-    base.pot = base.pot_visible ? calcPot(session) : null;
+    base.pot = base.pot_visible ? Math.round(collectedFor(session) * 100) / 100 : null;
     // Location is intentionally withheld for Code Black in the public list —
     // it's only ever returned directly to someone who has just paid, via the
     // booking-confirmation response, never through the general session list.
@@ -138,6 +144,9 @@ function publicAdminSession(session) {
     court_hire: session.court_hire, court_hire_used: courtHireFor(session), admin_fee: session.admin_fee ?? DEFAULT_ADMIN_FEE,
     code: session.tier === "blackcode" ? (session.code || "") : undefined,
     pot: calcPot(session),
+    collected: Math.round(collectedFor(session) * 100) / 100,
+    hidden: !!session.hidden,
+    location_lat: session.location_lat ?? null, location_lon: session.location_lon ?? null,
     teams: session.teams.map((t) => ({
       id: t.id, name: t.name, captain_name: t.captain_name, captain_mobile: t.captain_mobile,
       player_count: t.players?.length || 0, payment_status: t.payment_status,
@@ -167,7 +176,7 @@ export default async (req) => {
         return json({ ok: true, settings: getSettings(data), sessions: data.sessions.map(publicAdminSession) });
       }
       const settings = getSettings(data);
-      const visible = data.sessions.filter((s) => s.tier === "blackcode" || settings.open_enabled);
+      const visible = data.sessions.filter((s) => !s.hidden && (s.tier === "blackcode" || settings.open_enabled));
       return json({ ok: true, settings, sessions: visible.map(publicSession) });
     }
 
@@ -178,7 +187,7 @@ export default async (req) => {
       if (action === "check-code") {
         const { sessionId, code } = body;
         const session = findSession(data, sessionId);
-        if (!session || session.tier !== "blackcode")
+        if (!session || session.tier !== "blackcode" || session.hidden)
           return json({ ok: false, error: "Session not found." }, 404);
         if (!code || code.trim() !== (session.code || "").trim())
           return json({ ok: false, error: "Invalid access code." }, 403);
@@ -189,7 +198,7 @@ export default async (req) => {
       if (action === "check-availability") {
         const { sessionId, playerCount: wantCount } = body;
         const session = findSession(data, sessionId);
-        if (!session) return json({ ok: false, error: "Session not found." }, 404);
+        if (!session || session.hidden) return json({ ok: false, error: "Session not found." }, 404);
         const remaining = capacity(session) - playerCount(session);
         const teamsFull = session.teams.length >= (session.max_teams || 5);
         return json({ ok: true, available: !teamsFull && remaining >= (Number(wantCount) || 1), remaining });
@@ -212,7 +221,7 @@ export default async (req) => {
 
       if (action === "admin-create-session") {
         if (!isAdmin) return denied();
-        const { tier, date, start_time, end_time, location, court_hire, admin_fee, code, max_teams, max_players_per_team } = body;
+        const { tier, date, start_time, end_time, location, location_lat, location_lon, court_hire, admin_fee, code, max_teams, max_players_per_team, hidden } = body;
         if (!tier || !date || !start_time || !end_time)
           return json({ ok: false, error: "Missing session details." }, 400);
         if (tier === "blackcode" && !code?.trim())
@@ -220,6 +229,9 @@ export default async (req) => {
         const session = {
           id: newId(data), tier, date, start_time, end_time,
           location: location || "", court_hire: Number(court_hire) || 0,
+          location_lat: Number.isFinite(+location_lat) && location_lat !== null && location_lat !== "" ? +location_lat : null,
+          location_lon: Number.isFinite(+location_lon) && location_lon !== null && location_lon !== "" ? +location_lon : null,
+          hidden: !!hidden,
           admin_fee: admin_fee != null ? Number(admin_fee) : DEFAULT_ADMIN_FEE,
           code: tier === "blackcode" ? code.trim() : "",
           max_teams: Number(max_teams) || 5,
@@ -235,12 +247,18 @@ export default async (req) => {
 
       if (action === "admin-update-session") {
         if (!isAdmin) return denied();
-        const { id, court_hire, admin_fee, location, code, max_teams, max_players_per_team, pot_visible } = body;
+        const { id, court_hire, admin_fee, location, location_lat, location_lon, code, max_teams, max_players_per_team, pot_visible, hidden } = body;
         const session = findSession(data, id);
         if (!session) return json({ ok: false, error: "Session not found." }, 404);
         if (court_hire != null) session.court_hire = Number(court_hire) || 0;
         if (admin_fee != null) session.admin_fee = Number(admin_fee) || 0;
-        if (location != null) session.location = location;
+        if (location != null) {
+          session.location = location;
+          // A typed address drops old map pins unless new ones come with it.
+          session.location_lat = Number.isFinite(+location_lat) && location_lat !== null && location_lat !== "" ? +location_lat : null;
+          session.location_lon = Number.isFinite(+location_lon) && location_lon !== null && location_lon !== "" ? +location_lon : null;
+        }
+        if (hidden != null) session.hidden = !!hidden;
         if (code != null && session.tier === "blackcode") session.code = code.trim();
         if (max_teams != null) session.max_teams = Number(max_teams) || 5;
         if (max_players_per_team != null) session.max_players_per_team = Number(max_players_per_team) || 7;

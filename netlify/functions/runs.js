@@ -137,6 +137,15 @@ function publicSession(session) {
   return base;
 }
 
+// Winners wall. Kept separately from runs, so deleting an old run never
+// wipes its champions. Newest run first.
+function championsList(data) {
+  return (data.champions || [])
+    .slice()
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.id || 0) - (a.id || 0))
+    .map((c) => ({ id: c.id, team_name: c.team_name, date: c.date, session_id: c.session_id ?? null }));
+}
+
 function publicAdminSession(session) {
   return {
     ...publicSession(session),
@@ -173,11 +182,11 @@ export default async (req) => {
         const adminKey = req.headers.get("x-admin-key") || "";
         if (adminKey !== (process.env.ADMIN_KEY || "cookout"))
           return json({ ok: false, error: "unauthorized" }, 401);
-        return json({ ok: true, settings: getSettings(data), sessions: data.sessions.map(publicAdminSession) });
+        return json({ ok: true, settings: getSettings(data), sessions: data.sessions.map(publicAdminSession), champions: championsList(data) });
       }
       const settings = getSettings(data);
       const visible = data.sessions.filter((s) => !s.hidden && (s.tier === "blackcode" || settings.open_enabled));
-      return json({ ok: true, settings, sessions: visible.map(publicSession) });
+      return json({ ok: true, settings, sessions: visible.map(publicSession), champions: championsList(data) });
     }
 
     if (req.method === "POST") {
@@ -265,6 +274,30 @@ export default async (req) => {
         if (pot_visible != null) session.pot_visible = !!pot_visible;
         await saveData(store, data);
         return json({ ok: true, session: publicAdminSession(session) });
+      }
+
+      // ---- Winners wall: "<team> took the bread" ----
+      if (action === "admin-crown") {
+        if (!isAdmin) return denied();
+        const { sessionId, teamId, team_name, date } = body;
+        const session = sessionId != null ? findSession(data, Number(sessionId)) : null;
+        const team = session && teamId != null ? session.teams.find((t) => t.id === Number(teamId)) : null;
+        const name = String(team ? team.name : team_name || "").trim().slice(0, 60);
+        const when = String((session && session.date) || date || "").slice(0, 10);
+        if (!name) return json({ ok: false, error: "Pick the winning team or type a team name." }, 400);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(when)) return json({ ok: false, error: "Pick the date of the run." }, 400);
+        if (!data.champions) data.champions = [];
+        // One winner per run: crowning again replaces the earlier pick.
+        if (session) data.champions = data.champions.filter((c) => c.session_id !== session.id);
+        data.champions.push({ id: newId(data), session_id: session ? session.id : null, team_name: name, date: when, created_at: new Date().toISOString() });
+        await saveData(store, data);
+        return json({ ok: true, champions: championsList(data) });
+      }
+      if (action === "admin-uncrown") {
+        if (!isAdmin) return denied();
+        data.champions = (data.champions || []).filter((c) => c.id !== Number(body.id));
+        await saveData(store, data);
+        return json({ ok: true, champions: championsList(data) });
       }
 
       if (action === "admin-delete-session") {

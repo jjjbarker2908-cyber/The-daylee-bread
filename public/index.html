@@ -101,6 +101,37 @@
   .row .mono{white-space:nowrap;}
   .row>.mono{color:var(--gold);}
 
+  /* Winners wall */
+  .wall{margin-top:44px;}
+  .wall-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 12px;}
+  .wall-head h2{margin:0;font-family:var(--display);font-weight:400;font-size:20px;letter-spacing:.04em;text-transform:uppercase;}
+  .wall-head .count{font-size:12px;font-weight:700;color:var(--gold);letter-spacing:.04em;}
+  .wall-grid{display:grid;gap:12px;}
+  .champ{position:relative;overflow:hidden;border-radius:26px;padding:30px 24px 26px;text-align:center;
+    background:radial-gradient(120% 90% at 50% 0%,#3A1028 0%,#22071A 45%,#14040D 100%);
+    box-shadow:0 34px 70px rgba(0,0,0,.8),0 0 0 1px rgba(232,194,122,.55),inset 0 1px 0 rgba(253,235,221,.18),inset 0 0 60px rgba(232,194,122,.06);}
+  .champ::before{content:"";position:absolute;inset:8px;border-radius:20px;border:1px solid rgba(232,194,122,.2);pointer-events:none;}
+  .champ::after{content:"";position:absolute;left:-40%;top:0;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(246,221,168,.09),transparent);transform:skewX(-18deg);animation:sheen 6s ease-in-out infinite 1.5s;pointer-events:none;}
+  @keyframes sheen{0%{left:-40%}35%,100%{left:130%}}
+  .champ .k{font-size:10.5px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--gold);}
+  .champ .rule{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px auto 0;width:70%;}
+  .champ .rule i{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(232,194,122,.7));}
+  .champ .rule i:last-child{background:linear-gradient(270deg,transparent,rgba(232,194,122,.7));}
+  .champ .rule b{width:7px;height:7px;transform:rotate(45deg);background:var(--gold);box-shadow:0 0 12px rgba(232,194,122,.8);}
+  .champ .name{display:block;margin:18px 0 0;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:.92;letter-spacing:.01em;
+    font-size:clamp(52px,17vw,96px);overflow-wrap:anywhere;
+    background:linear-gradient(180deg,#FBE7B8 0%,#E8C27A 45%,#A8792E 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 10px 18px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(232,194,122,.22));}
+  .champ .took{display:block;margin-top:12px;font-family:var(--display);font-size:22px;letter-spacing:.32em;text-transform:uppercase;color:var(--bone);}
+  .champ .cdate{display:block;margin:18px 0 0;color:var(--silver);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;}
+  .roll{list-style:none;margin:0;padding:0;display:grid;gap:8px;align-content:start;}
+  .roll li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;background:var(--ink-2);
+    box-shadow:0 14px 28px rgba(0,0,0,.6),0 0 0 1px rgba(232,194,122,.16),inset 0 1px 0 rgba(253,235,221,.08);}
+  .roll .no{font-family:var(--display);font-size:18px;color:var(--gold);min-width:2.2ch;}
+  .roll .t{font-family:var(--display);font-size:21px;text-transform:uppercase;letter-spacing:.02em;color:var(--bone);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .roll .t small{display:block;margin-top:3px;font-family:var(--body);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--mute);}
+  .roll .d{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--silver);white-space:nowrap;}
+
   footer{display:flex;justify-content:space-between;align-items:center;margin-top:40px;padding:20px 2px 32px;border-top:1px solid rgba(232,194,122,.12);}
   footer .mono{color:var(--mute);font-size:10.5px;}
   footer a{color:var(--silver);text-underline-offset:3px;}
@@ -149,6 +180,40 @@
     .slot .s{font-size:8.5px;letter-spacing:1px;}
     .badge{padding:8px 11px;letter-spacing:1.5px;}
   }
+  /* Laptops and big tablets: pot on the left, the five on the right */
+  @media (min-width:900px){
+    .wrap{max-width:1140px;padding:0 40px 8px;}
+    header{padding:34px 0 30px;}
+    .mark{font-size:30px;}
+    body::before{width:1200px;height:760px;top:-260px;}
+    main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"when when" "pot side";column-gap:44px;align-items:stretch;}
+    .when{grid-area:when;font-size:12px;margin-bottom:18px;}
+    .pot-card{grid-area:pot;display:flex;flex-direction:column;justify-content:space-between;padding:34px 36px;border-radius:30px;}
+    .pot .cur{font-size:84px;}
+    .pot .num{font-size:clamp(150px,14vw,210px);}
+    .pot.sealed .num{font-size:120px;}
+    .pot-note{font-size:12px;}
+    .pot-meta{font-size:14px;}
+    .side{grid-area:side;display:flex;flex-direction:column;}
+    .five-head{margin-top:4px;}
+    .slots{gap:10px;}
+    .slot{height:150px;border-radius:18px;}
+    .slot .n{font-size:40px;}
+    .sub{text-align:left;margin:16px 0 28px;font-size:14px;}
+    .cta{margin-top:auto;height:72px;font-size:22px;}
+    .ig-row{justify-content:flex-start;}
+    .more{margin-top:48px;}
+    #more-list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+    #more-list .row{margin:0;}
+    .wall{margin-top:64px;}
+    .wall-head h2{font-size:26px;}
+    .wall-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:stretch;}
+    .wall-grid.solo{grid-template-columns:1fr;}
+    .champ{display:flex;flex-direction:column;justify-content:center;padding:48px 40px;min-height:360px;}
+    .champ .name{font-size:clamp(80px,8.5vw,124px);}
+    .champ .took{font-size:28px;}
+    .modal{max-width:480px;}
+  }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
 </style>
 </head>
@@ -175,6 +240,7 @@
       <div class="pot-meta"><span><b>$20</b> / head</span><span>Winner takes all</span></div>
     </section>
 
+    <div class="side">
     <section aria-label="The five teams">
       <div class="five-head"><h2>The Five</h2><span class="count" id="locked"></span></div>
       <div class="slots" id="slots"></div>
@@ -189,11 +255,21 @@
         THE COOK OUT
       </a>
     </div>
+    </div>
   </main>
+
 
   <section class="more" id="more" hidden>
     <div class="mono">Also coming up</div>
     <div id="more-list"></div>
+  </section>
+
+  <section class="wall" id="wall" hidden aria-label="Took the bread">
+    <div class="wall-head"><h2>Took the bread</h2><span class="count" id="wall-count"></span></div>
+    <div class="wall-grid">
+      <article class="champ" id="champ"></article>
+      <ol class="roll" id="roll"></ol>
+    </div>
   </section>
 
   <footer>
@@ -216,6 +292,7 @@ async function load(first){
   try{
     const d=await fetch(API,{cache:"no-store"}).then(r=>r.json());
     SETTINGS=d.settings||{};
+    renderWall(d.champions||[]);
     SESSIONS=(d.sessions||[]).filter(s=>s.tier==="blackcode"||SETTINGS.open_enabled)
       .sort((a,b)=>(a.date||"").localeCompare(b.date||""));
     render(first);
@@ -297,6 +374,25 @@ function slotHTML(i,on,isNew){
     v.src="/api/hero?id="+encodeURIComponent(c.id);
   }catch(e){}
 })();
+
+// Winners wall: newest champions get the big card, the rest form the honour roll.
+function renderWall(list){
+  const wall=document.getElementById("wall");
+  if(!list.length){wall.hidden=true;return;}
+  wall.hidden=false;
+  const total=list.length, num=i=>String(total-i).padStart(2,"0");
+  const [top,...rest]=list;
+  document.getElementById("wall-count").textContent=total===1?"1 champion":`${total} champions`;
+  document.getElementById("champ").innerHTML=`<span class="k">Latest champions · No. ${num(0)}</span>
+    <span class="rule"><i></i><b></b><i></i></span>
+    <span class="name">${esc(top.team_name)}</span>
+    <span class="took">took the bread</span>
+    <span class="cdate">${fmtDate(top.date)}</span>`;
+  const roll=document.getElementById("roll");
+  roll.hidden=!rest.length;
+  wall.querySelector(".wall-grid").classList.toggle("solo",!rest.length);
+  roll.innerHTML=rest.map((c,i)=>`<li><span class="no">${num(i+1)}</span><span class="t">${esc(c.team_name)}<small>TOOK THE BREAD</small></span><span class="d">${fmtDate(c.date)}</span></li>`).join("");
+}
 
 // Pot counter: rolls up from the last number the visitor saw.
 let raf=null;

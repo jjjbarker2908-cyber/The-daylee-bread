@@ -101,6 +101,17 @@
     </div>
 
     <div class="create-panel">
+      <h3>Winners Wall</h3>
+      <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">After each run, pick the winners on that run's card below ("Took the bread"). To add a past winner from before the site, type it here.</div>
+      <div class="cp-grid">
+        <div><label>Team name</label><input id="wc-name" type="text" placeholder="e.g. West"></div>
+        <div><label>Date of the run</label><input id="wc-date" type="date"></div>
+      </div>
+      <div class="cp-actions"><button class="util" id="wc-add">Add to the wall</button></div>
+      <div id="wc-list" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="create-panel">
       <h3>New Session</h3>
       <div class="cp-grid">
         <div><label>Tier</label>
@@ -135,7 +146,7 @@
 
 <script>
 const API="/api/runs";
-let KEY="", SESSIONS=[];
+let KEY="", SESSIONS=[], CHAMPS=[];
 
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("show");clearTimeout(window._t);window._t=setTimeout(()=>el.classList.remove("show"),1400);}
 async function api(action,body){
@@ -151,6 +162,7 @@ async function load(){
   const url=API+"?action=admin-list";
   const r=await fetch(url,{headers:{"x-admin-key":KEY}}).then(x=>x.json());
   SESSIONS=r.sessions||[];
+  CHAMPS=r.champions||[];
   applySettings(r.settings);
   render();
 }
@@ -215,6 +227,7 @@ document.getElementById("enter").onclick=async()=>{
     const r=await fetch(API+"?action=admin-list",{headers:{"x-admin-key":KEY}}).then(x=>x.json());
     if(!r.ok){err.textContent="Wrong admin key.";return;}
     SESSIONS=r.sessions||[];
+    CHAMPS=r.champions||[];
     applySettings(r.settings);
     document.getElementById("gate").style.display="none";
     document.getElementById("app").style.display="block";
@@ -247,7 +260,41 @@ document.getElementById("cp-create").onclick=async()=>{
   else alert(r.error||"Couldn't create session.");
 };
 
+function crownRow(s){
+  const c=CHAMPS.find(x=>x.session_id===s.id);
+  if(c) return `<div class="pot-line" style="margin-top:10px;">Took the bread: <b style="color:#E8C27A">${escA(c.team_name)}</b> <button class="util small" data-uncrown="${c.id}" style="margin-left:8px;">Remove</button></div>`;
+  if(!s.teams.length) return "";
+  return `<div class="sc-field" style="margin-top:10px;">Took the bread:
+    <select data-crownpick="${s.id}" style="background:var(--black);border:1px solid var(--line);color:#fff;padding:6px 8px;border-radius:5px;"><option value="">Pick the winners…</option>${s.teams.map(t=>`<option value="${t.id}">${escA(t.name)}</option>`).join("")}</select>
+    <button class="util small" data-crown="${s.id}">Put them on the wall</button></div>`;
+}
+async function crown(body){
+  const r=await api("admin-crown",body);
+  if(r.ok){CHAMPS=r.champions;toast("On the wall");render();}else toast(r.error||"Couldn't save");
+}
+let _unArmed=0;
+async function uncrown(id){
+  if(Date.now()-_unArmed>3000){_unArmed=Date.now();toast("Tap remove again to take them off the wall");return;}
+  _unArmed=0;
+  const r=await api("admin-uncrown",{id});
+  if(r.ok){CHAMPS=r.champions;toast("Removed");render();}else toast(r.error||"Couldn't save");
+}
+function renderChamps(){
+  const box=document.getElementById("wc-list");
+  box.innerHTML=CHAMPS.length?CHAMPS.map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px;">
+      <span><b style="color:#E8C27A">${escA(c.team_name)}</b> took the bread · ${fmtDate(c.date)}</span>
+      <button class="util small" data-uncrown="${c.id}">Remove</button></div>`).join("")
+    :'<div style="color:var(--grey);font-size:12px;">No winners yet. The wall stays hidden on the site until you add one.</div>';
+  box.querySelectorAll("[data-uncrown]").forEach(b=>b.onclick=()=>uncrown(+b.dataset.uncrown));
+}
+document.getElementById("wc-add").onclick=()=>{
+  const team_name=document.getElementById("wc-name").value.trim(), date=document.getElementById("wc-date").value;
+  if(!team_name||!date){toast("Add the team name and the date");return;}
+  crown({team_name,date}).then(()=>{document.getElementById("wc-name").value="";});
+};
+
 function render(){
+  renderChamps();
   const cont=document.getElementById("sessionlist");
   if(!SESSIONS.length){cont.innerHTML='<div class="empty-row">No sessions yet.</div>';return;}
   cont.innerHTML=SESSIONS.map(s=>{
@@ -286,6 +333,7 @@ function render(){
         <div class="sc-field">Max Teams <input data-maxteams="${s.id}" value="${s.max_teams}"></div>
         <div class="sc-field">Per Team <input data-maxplayers="${s.id}" value="${s.max_players_per_team}"></div>
       </div>
+      ${crownRow(s)}
       <label class="pot-toggle" style="margin-top:10px;"><input type="checkbox" data-show="${s.id}" ${s.hidden?'':'checked'}> Show this run on the main page</label>
       ${bc?`<div class="pot-line">Pot on the site: <b>$${Number(s.collected).toFixed(2)}</b> (collected so far, excludes fees)</div>
       <div class="pot-line" style="margin-top:4px;">Winners get about: <b>$${Number(s.pot).toFixed(2)}</b> (after $${s.court_hire_used} court${Number(s.court_hire)>0?'':' (est. $67/hr)'} − $${s.admin_fee} admin)</div>
@@ -304,6 +352,12 @@ function render(){
     attachPlaces(i,p=>saveSession(i.dataset.loc,{location:p.label,location_lat:p.lat,location_lon:p.lon}));
     i.onchange=()=>setTimeout(()=>{ if(i.dataset.picked){delete i.dataset.picked;return;} saveSession(i.dataset.loc,{location:i.value.trim()}); },250);
   });
+  cont.querySelectorAll("[data-crown]").forEach(b=>b.onclick=()=>{
+    const sel=cont.querySelector(`[data-crownpick="${b.dataset.crown}"]`);
+    if(!sel.value){toast("Pick the winning team first");return;}
+    crown({sessionId:+b.dataset.crown,teamId:+sel.value});
+  });
+  cont.querySelectorAll("[data-uncrown]").forEach(b=>b.onclick=()=>uncrown(+b.dataset.uncrown));
   cont.querySelectorAll("[data-show]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.show,{hidden:!e.target.checked}));
   cont.querySelectorAll("[data-hire]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.hire,{court_hire:+e.target.value||0}));
   cont.querySelectorAll("[data-fee]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.fee,{admin_fee:+e.target.value||0}));

@@ -1,4 +1,5 @@
 import { getStore } from "@netlify/blobs";
+import { checkAdmin, adminRefusal, isLocked, addStrike, sameSecret, LOCKED_MSG } from "../lib/guard.js";
 
 // All Daily Bread data lives under a single blob key as JSON.
 // Shape: { nextId, sessions:[{
@@ -43,7 +44,7 @@ function courtHireFor(session) {
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 }
 
@@ -56,15 +57,29 @@ function getSettings(data) {
   return { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
 }
 
+// Safe saves: each read remembers the version it got, and a save only goes
+// through if nobody else saved in between. If someone did (two bookings at
+// the same moment), the whole request re-runs on fresh data, so one booking
+// can never wipe out another.
+class Conflict extends Error {}
+const ETAGS = new WeakMap();
 async function loadData(store) {
-  const existing = await store.get(KEY, { type: "json" });
-  if (existing && existing.sessions) return existing;
+  const res = await store.getWithMetadata(KEY, { type: "json", consistency: "strong" });
+  if (res && res.data && res.data.sessions) {
+    ETAGS.set(res.data, res.etag);
+    return res.data;
+  }
   const seed = defaultData();
-  await store.setJSON(KEY, seed);
+  const w = await store.setJSON(KEY, seed, { onlyIfNew: true });
+  if (!w.modified) throw new Conflict();
+  ETAGS.set(seed, w.etag);
   return seed;
 }
 async function saveData(store, data) {
-  await store.setJSON(KEY, data);
+  const etag = ETAGS.get(data);
+  const w = await store.setJSON(KEY, data, etag ? { onlyIfMatch: etag } : { onlyIfNew: true });
+  if (!w.modified) throw new Conflict();
+  ETAGS.set(data, w.etag);
 }
 function newId(data) {
   const id = data.nextId || 1;
@@ -169,7 +184,7 @@ function publicAdminSession(session) {
   };
 }
 
-export default async (req) => {
+async function handle(req, rawBody) {
   const url = new URL(req.url);
   const action = url.searchParams.get("action") || "";
   const store = getStore(STORE);
@@ -179,9 +194,8 @@ export default async (req) => {
 
     if (req.method === "GET") {
       if (action === "admin-list") {
-        const adminKey = req.headers.get("x-admin-key") || "";
-        if (adminKey !== (process.env.ADMIN_KEY || "cookout"))
-          return json({ ok: false, error: "unauthorized" }, 401);
+        const auth = await checkAdmin(req);
+        if (auth !== "ok") return adminRefusal(auth);
         return json({ ok: true, settings: getSettings(data), sessions: data.sessions.map(publicAdminSession), champions: championsList(data) });
       }
       const settings = getSettings(data);
@@ -190,7 +204,8 @@ export default async (req) => {
     }
 
     if (req.method === "POST") {
-      const body = await req.json().catch(() => ({}));
+      let body = {};
+      try { body = JSON.parse(rawBody || "{}"); } catch {}
 
       // ---- Public: check a Code Black code before showing the booking form ----
       if (action === "check-code") {
@@ -198,8 +213,11 @@ export default async (req) => {
         const session = findSession(data, sessionId);
         if (!session || session.tier !== "blackcode" || session.hidden)
           return json({ ok: false, error: "Session not found." }, 404);
-        if (!code || code.trim() !== (session.code || "").trim())
+        if (await isLocked(req, "code")) return json({ ok: false, error: LOCKED_MSG }, 429);
+        if (!sameSecret(String(code || ""), session.code || "")) {
+          await addStrike(req, "code");
           return json({ ok: false, error: "Invalid access code." }, 403);
+        }
         return json({ ok: true });
       }
 
@@ -214,9 +232,9 @@ export default async (req) => {
       }
 
       // ---- ADMIN actions ----
-      const adminKey = req.headers.get("x-admin-key") || "";
-      const isAdmin = adminKey === (process.env.ADMIN_KEY || "cookout");
-      const denied = () => json({ ok: false, error: "unauthorized" }, 401);
+      const auth = action.startsWith("admin-") ? await checkAdmin(req) : "denied";
+      const isAdmin = auth === "ok";
+      const denied = () => adminRefusal(auth);
 
       if (action === "admin-settings") {
         if (!isAdmin) return denied();
@@ -378,8 +396,26 @@ export default async (req) => {
 
     return json({ ok: false, error: "Method not allowed." }, 405);
   } catch (e) {
-    return json({ ok: false, error: String(e.message || e) }, 500);
+    if (e instanceof Conflict) throw e;
+    console.error("runs error", e);
+    return json({ ok: false, error: "Something went wrong. Please try again." }, 500);
   }
+}
+
+export default async (req) => {
+  const rawBody = req.method === "POST" ? await req.text() : "";
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try {
+      return await handle(req, rawBody);
+    } catch (e) {
+      if (!(e instanceof Conflict)) {
+        console.error("runs error", e);
+        return json({ ok: false, error: "Something went wrong. Please try again." }, 500);
+      }
+      await new Promise((r) => setTimeout(r, 50 + Math.random() * 150 * (attempt + 1)));
+    }
+  }
+  return json({ ok: false, error: "Lots of bookings coming in right now. Please try again." }, 503);
 };
 
 export const config = { path: "/api/runs" };

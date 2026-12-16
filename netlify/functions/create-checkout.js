@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { getStore } from "@netlify/blobs";
+import { isLocked, addStrike, sameSecret, LOCKED_MSG } from "../lib/guard.js";
 
 const STORE = "dailybread";
 const KEY = "runs";
@@ -13,7 +14,7 @@ const APP_TAG = "daily-bread";
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 }
 
@@ -45,6 +46,9 @@ export default async (req) => {
       const data = await getStore(STORE).get(KEY, { type: "json" });
       const session = data && data.sessions.find((s) => String(s.id) === String(meta.sessionId));
       if (!session) return json({ ok: false, error: "Run not found." }, 404);
+      // A late booking that was refunded because the run filled up.
+      if ((data.refunded || []).includes(checkout.id))
+        return json({ ok: false, error: "This run filled up just before your payment went through, so you've been refunded in full." }, 409);
       return json({
         ok: true, tier: session.tier, date: session.date,
         start_time: session.start_time, end_time: session.end_time,
@@ -86,15 +90,20 @@ export default async (req) => {
       return json({ ok: false, error: "Free agent entries aren't open right now." }, 403);
 
     if (session.tier === "blackcode") {
-      if (!code || code.trim() !== (session.code || "").trim())
+      if (await isLocked(req, "code")) return json({ ok: false, error: LOCKED_MSG }, 429);
+      if (!sameSecret(String(code || ""), session.code || "")) {
+        await addStrike(req, "code");
         return json({ ok: false, error: "Invalid or missing access code." }, 403);
+      }
     }
 
     const pricePerHead = PRICE_PER_HEAD[session.tier] || PRICE_PER_HEAD.open;
     let headCount, description, metaExtra;
 
     if (bookingType === "team") {
-      const list = (players || []).map((p) => (p || "").trim()).filter(Boolean);
+      const list = (Array.isArray(players) ? players : []).map((p) => String(p || "").trim().slice(0, 40)).filter(Boolean);
+      if (String(teamName || "").length > 40 || String(captainName || "").length > 60 || String(captainMobile || "").length > 20)
+        return json({ ok: false, error: "One of the fields is too long." }, 400);
       if (!teamName?.trim() || !captainName?.trim() || !captainMobile?.trim() || !list.length)
         return json({ ok: false, error: "Team name, captain details, and at least one player are required." }, 400);
       const minPlayers = MIN_PLAYERS[session.tier] || 1;
@@ -130,7 +139,8 @@ export default async (req) => {
       return json({ ok: false, error: "Not enough spots left for this booking. Please refresh and try again." }, 400);
 
     const stripe = new Stripe(secret);
-    const origin = req.headers.get("origin") || `https://${req.headers.get("host")}`;
+    // Always send people back to this site, never wherever the request claimed to come from.
+    const origin = process.env.URL || `https://${req.headers.get("host")}`;
     const amount = headCount * pricePerHead;
 
     const checkoutSession = await stripe.checkout.sessions.create({
@@ -166,7 +176,8 @@ export default async (req) => {
 
     return json({ ok: true, url: checkoutSession.url });
   } catch (e) {
-    return json({ ok: false, error: String(e.message || e) }, 500);
+    console.error("checkout error", e);
+    return json({ ok: false, error: "Couldn't start the payment. Please try again." }, 500);
   }
 };
 

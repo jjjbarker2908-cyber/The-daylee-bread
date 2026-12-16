@@ -1,4 +1,5 @@
 import { getStore } from "@netlify/blobs";
+import { checkAdmin, adminRefusal } from "../lib/guard.js";
 
 // Hero background clips for the landing page.
 // GET  /api/hero            -> public list of clips
@@ -18,7 +19,6 @@ const json = (body, status = 200) =>
 async function readIndex(store) {
   return (await store.get(INDEX, { type: "json" })) || { clips: [] };
 }
-const isAdmin = (req) => (req.headers.get("x-admin-key") || "") === (process.env.ADMIN_KEY || "cookout");
 
 export default async (req) => {
   const url = new URL(req.url);
@@ -52,12 +52,13 @@ export default async (req) => {
 
     if (req.method === "GET") {
       const idx = await readIndex(store);
-      const all = url.searchParams.get("all") === "1" && isAdmin(req);
+      const all = url.searchParams.get("all") === "1" && (await checkAdmin(req)) === "ok";
       return json({ ok: true, clips: idx.clips.filter((c) => all || c.active !== false) });
     }
 
     if (req.method === "POST") {
-      if (!isAdmin(req)) return json({ ok: false, error: "unauthorized" }, 401);
+      const auth = await checkAdmin(req);
+      if (auth !== "ok") return adminRefusal(auth);
       const idx = await readIndex(store);
 
       if (action === "delete" || action === "toggle") {
@@ -91,7 +92,8 @@ export default async (req) => {
 
     return json({ ok: false, error: "Method not allowed." }, 405);
   } catch (e) {
-    return json({ ok: false, error: String(e.message || e) }, 500);
+    console.error("hero error", e);
+    return json({ ok: false, error: "Something went wrong. Please try again." }, 500);
   }
 };
 

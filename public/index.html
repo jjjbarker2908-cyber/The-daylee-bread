@@ -576,6 +576,7 @@ async function goToCheckout(errEl,payload,headCount){
   showNotice("Confirming…","Hang tight.");
   for(let i=0;i<5;i++){
     const r=await fetch("/api/create-checkout?cs="+encodeURIComponent(cs)).then(x=>x.json()).catch(()=>({}));
+    if(!r.ok&&/refunded/.test(r.error||"")){showNotice("Run's full",r.error);history.replaceState(null,"","/");return;}
     if(r.ok){
       showNotice(r.name?`${r.name} is in`:"You're in",
         `${fmtDate(r.date)} · ${r.start_time}–${r.end_time}`,

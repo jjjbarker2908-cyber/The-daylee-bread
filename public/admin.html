@@ -225,7 +225,7 @@ document.getElementById("enter").onclick=async()=>{
   const err=document.getElementById("gate-err");
   try{
     const r=await fetch(API+"?action=admin-list",{headers:{"x-admin-key":KEY}}).then(x=>x.json());
-    if(!r.ok){err.textContent="Wrong admin key.";return;}
+    if(!r.ok){err.textContent=r.error&&r.error!=="unauthorized"?r.error:"Wrong admin key.";return;}
     SESSIONS=r.sessions||[];
     CHAMPS=r.champions||[];
     applySettings(r.settings);
@@ -300,18 +300,18 @@ function render(){
   cont.innerHTML=SESSIONS.map(s=>{
     const bc=s.tier==="blackcode";
     const teamRows=s.teams.map(t=>`<tr>
-        <td>${t.name}${t.is_auto_grouped?'<span class="badge-agent">AUTO</span>':''}</td>
-        <td>${t.captain_name}</td>
-        <td>${t.captain_mobile}</td>
+        <td>${escA(t.name)}${t.is_auto_grouped?'<span class="badge-agent">AUTO</span>':''}</td>
+        <td>${escA(t.captain_name)}</td>
+        <td>${escA(t.captain_mobile)}</td>
         <td>${t.player_count}</td>
         <td>$${Number(t.amount_paid).toFixed(2)}</td>
         <td><button class="pbtn ${t.payment_status}" data-tpay="${t.id}" data-sid="${s.id}" data-cur="${t.payment_status}">${t.payment_status==='paid'?'Paid':'Unpaid'}</button></td>
-        <td><button class="movebtn" data-move="${t.id}" data-sid="${s.id}" data-mname="${t.name}">Move</button><button class="delbtn" data-del="${t.id}" data-sid="${s.id}">Delete</button></td>
+        <td><button class="movebtn" data-move="${t.id}" data-sid="${s.id}" data-mname="${escA(t.name)}">Move</button><button class="delbtn" data-del="${t.id}" data-sid="${s.id}">Delete</button></td>
       </tr>`).join("");
     const agentRows=(s.free_agents||[]).map(a=>`<tr>
         <td>(unassigned free agent)</td>
-        <td>${a.name}</td>
-        <td>${a.mobile}</td>
+        <td>${escA(a.name)}</td>
+        <td>${escA(a.mobile)}</td>
         <td>1</td>
         <td>$${Number(a.amount_paid).toFixed(2)}</td>
         <td><button class="pbtn ${a.payment_status}" data-apay="${a.id}" data-sid="${s.id}" data-cur="${a.payment_status}">${a.payment_status==='paid'?'Paid':'Unpaid'}</button></td>
@@ -322,7 +322,7 @@ function render(){
       <div class="sc-head">
         <div>
           <div class="sc-title">${fmtDate(s.date)} · ${s.start_time}–${s.end_time}${s.hidden?'<span class="hidden-badge">HIDDEN</span>':''}</div>
-          <div class="sc-meta">${s.players_count}/${s.capacity} players · ${s.teams_count} team${s.teams_count===1?'':'s'}${bc?' · code: '+s.code:''}</div>
+          <div class="sc-meta">${s.players_count}/${s.capacity} players · ${s.teams_count} team${s.teams_count===1?'':'s'}${bc?' · code: '+escA(s.code):''}</div>
         </div>
         <div class="sc-tier ${bc?'blackcode':'open'}">${bc?'CODE BLACK':'OPEN'}</div>
       </div>
@@ -475,7 +475,7 @@ function openMove(teamId,fromSessionId,name){
   ov.id="moveov";
   const otherSessions=SESSIONS.filter(s=>s.id!==fromSessionId);
   ov.innerHTML=`<div class="move-box">
-    <h3 style="font-family:'Anton';font-size:15px;text-transform:uppercase;margin:0 0 4px;">Move ${name}</h3>
+    <h3 style="font-family:'Anton';font-size:15px;text-transform:uppercase;margin:0 0 4px;">Move ${escA(name)}</h3>
     <div style="color:var(--grey);font-size:12px;">Move this team to another session</div>
     <select id="move-target">
       <option value="">Select session…</option>

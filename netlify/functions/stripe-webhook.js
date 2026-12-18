@@ -95,6 +95,29 @@ async function recordBooking(checkoutSession, meta) {
     return full;
   }
 
+  if (meta.bookingType === "addplayers") {
+    const team = session.teams.find((t) => String(t.id) === String(meta.teamId));
+    if (team && (team.additions || []).some((a) => a.stripe_session_id === checkoutSession.id)) return false;
+    let added = [];
+    try { added = JSON.parse(meta.players || "[]"); } catch {}
+    const max = session.max_players_per_team || 7;
+    // Refund if the team is gone, it would go over the team limit, or the run has no room left.
+    const full = !team || !added.length ||
+      (team.players?.length || 0) + added.length > max ||
+      capacity(session) - playerCount(session) < added.length;
+    if (full) {
+      data.refunded.push(checkoutSession.id);
+    } else {
+      team.players = [...(team.players || []), ...added.map((n) => ({ name: n }))];
+      team.amount_paid = Math.round(((Number(team.amount_paid) || 0) + amountPaid) * 100) / 100;
+      if (!team.additions) team.additions = [];
+      team.additions.push({ stripe_session_id: checkoutSession.id, players: added, amount_paid: amountPaid, at: now });
+    }
+    const w = await store.setJSON(KEY, data, { onlyIfMatch: res.etag });
+    if (!w.modified) throw new Conflict();
+    return full;
+  }
+
   if (meta.bookingType === "agent") {
     if ((session.free_agents || []).some((a) => a.stripe_session_id === checkoutSession.id)) return false;
     const full = capacity(session) - playerCount(session) < 1;
@@ -145,7 +168,7 @@ export default async (req) => {
     // Only Daily Bread checkouts. Payments from other sites on the same Stripe
     // account (e.g. Building Blocks) are acknowledged and ignored. Older Daily
     // Bread checkouts made before the tag existed still have a bookingType.
-    const ours = meta.app === "daily-bread" || (!meta.app && (meta.bookingType === "team" || meta.bookingType === "agent"));
+    const ours = meta.app === "daily-bread" || (!meta.app && (meta.bookingType === "team" || meta.bookingType === "agent" || meta.bookingType === "addplayers"));
     if (!ours) {
       return new Response(JSON.stringify({ received: true, ignored: true }), {
         status: 200, headers: { "content-type": "application/json" },

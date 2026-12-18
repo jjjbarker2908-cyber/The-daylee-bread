@@ -1,5 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import { checkAdmin, adminRefusal, isLocked, addStrike, sameSecret, LOCKED_MSG } from "../lib/guard.js";
+import { findCaptainTeam } from "../lib/team.js";
 
 // All Daily Bread data lives under a single blob key as JSON.
 // Shape: { nextId, sessions:[{
@@ -219,6 +220,39 @@ async function handle(req, rawBody) {
           return json({ ok: false, error: "Invalid access code." }, 403);
         }
         return json({ ok: true });
+      }
+
+      // ---- Public: captain looks up their own team to add players ----
+      // Needs the run's code (Code Black), the team name and the captain's
+      // mobile. Wrong guesses count towards the lookup lockout.
+      if (action === "check-team") {
+        const { sessionId, code, teamName, captainMobile } = body;
+        const session = findSession(data, sessionId);
+        if (!session || session.hidden) return json({ ok: false, error: "Session not found." }, 404);
+        if (session.tier === "blackcode") {
+          if (await isLocked(req, "code")) return json({ ok: false, error: LOCKED_MSG }, 429);
+          if (!sameSecret(String(code || ""), session.code || "")) {
+            await addStrike(req, "code");
+            return json({ ok: false, error: "Invalid access code." }, 403);
+          }
+        }
+        if (await isLocked(req, "lookup")) return json({ ok: false, error: LOCKED_MSG }, 429);
+        const team = findCaptainTeam(session, teamName, captainMobile);
+        if (!team) {
+          await addStrike(req, "lookup");
+          return json({ ok: false, error: "Couldn't find that team. Use the exact team name and the mobile the captain booked with." }, 404);
+        }
+        const max = session.max_players_per_team || 7;
+        const have = team.players?.length || 0;
+        const runRoom = capacity(session) - playerCount(session);
+        return json({
+          ok: true,
+          team_name: team.name,
+          players: (team.players || []).map((p) => p.name),
+          max_players: max,
+          can_add: Math.max(0, Math.min(max - have, runRoom)),
+          price_per_head: PRICE_PER_HEAD[session.tier] || PRICE_PER_HEAD.open,
+        });
       }
 
       // ---- Public: verify capacity before sending someone to Stripe ----

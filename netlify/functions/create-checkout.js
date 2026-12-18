@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { getStore } from "@netlify/blobs";
 import { isLocked, addStrike, sameSecret, LOCKED_MSG } from "../lib/guard.js";
+import { findCaptainTeam } from "../lib/team.js";
 
 const STORE = "dailybread";
 const KEY = "runs";
@@ -48,13 +49,17 @@ export default async (req) => {
       if (!session) return json({ ok: false, error: "Run not found." }, 404);
       // A late booking that was refunded because the run filled up.
       if ((data.refunded || []).includes(checkout.id))
-        return json({ ok: false, error: "This run filled up just before your payment went through, so you've been refunded in full." }, 409);
+        return json({ ok: false, error: meta.bookingType === "addplayers"
+          ? "Your team or the run filled up just before your payment went through, so you've been refunded in full."
+          : "This run filled up just before your payment went through, so you've been refunded in full." }, 409);
       return json({
         ok: true, tier: session.tier, date: session.date,
         start_time: session.start_time, end_time: session.end_time,
         location: session.location || "",
         location_lat: session.location_lat ?? null, location_lon: session.location_lon ?? null,
         name: meta.teamName || meta.agentName || "",
+        bookingType: meta.bookingType || "",
+        added: meta.bookingType === "addplayers" ? (() => { try { return JSON.parse(meta.players || "[]").length; } catch { return 0; } })() : 0,
       });
     } catch (e) {
       return json({ ok: false, error: "Couldn't find that booking." }, 404);
@@ -118,6 +123,27 @@ export default async (req) => {
       metaExtra = {
         bookingType: "team",
         teamName: teamName.trim(), captainName: captainName.trim(), captainMobile: captainMobile.trim(),
+        players: JSON.stringify(list),
+      };
+    } else if (bookingType === "addplayers") {
+      // A captain adding players to a team that's already locked in.
+      if (await isLocked(req, "lookup")) return json({ ok: false, error: LOCKED_MSG }, 429);
+      const team = findCaptainTeam(session, teamName, captainMobile);
+      if (!team) {
+        await addStrike(req, "lookup");
+        return json({ ok: false, error: "Couldn't find that team. Use the exact team name and the mobile the captain booked with." }, 404);
+      }
+      const list = (Array.isArray(players) ? players : []).map((p) => String(p || "").trim().slice(0, 40)).filter(Boolean);
+      if (!list.length) return json({ ok: false, error: "Add at least one new player." }, 400);
+      const max = session.max_players_per_team || 7;
+      const have = team.players?.length || 0;
+      if (have + list.length > max)
+        return json({ ok: false, error: `Teams can have at most ${max} players. You can add ${Math.max(0, max - have)} more.` }, 400);
+      headCount = list.length;
+      description = `${team.name} — ${headCount} added player${headCount === 1 ? "" : "s"}`;
+      metaExtra = {
+        bookingType: "addplayers",
+        teamId: String(team.id), teamName: team.name,
         players: JSON.stringify(list),
       };
     } else if (bookingType === "agent") {

@@ -167,6 +167,12 @@
   .amount-note b{font-family:var(--display);font-weight:400;font-size:30px;color:var(--gold);letter-spacing:0;}
   .confirm{width:100%;min-height:56px;padding:16px;border:none;border-radius:14px;background:var(--gold-grad);color:#1E0514;font-family:var(--display);font-size:17px;letter-spacing:3px;text-transform:uppercase;cursor:pointer;margin-top:6px;box-shadow:0 14px 30px rgba(232,194,122,.22),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(30,5,20,.2);}
   .confirm:disabled{opacity:.5;}
+  .add-link{display:block;width:100%;margin-top:12px;padding:10px;border:none;background:none;color:var(--gold);font-family:var(--body);font-weight:700;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;}
+  .add-link[hidden]{display:none;}
+  .have{border-left:2px solid var(--gold);padding:2px 0 2px 12px;margin:0 0 16px;font-size:13px;color:var(--silver);line-height:1.6;}
+  .have b{color:var(--bone);font-weight:600;}
+  .field select{width:100%;background:transparent;border:none;border-bottom:1px solid rgba(253,235,221,.2);color:var(--bone);padding:10px 0;font-size:16px;font-family:var(--body);outline:none;}
+  .field select option{background:#1E0514;}
   .cancel{width:100%;padding:14px;border:none;background:transparent;color:var(--silver);font-family:var(--body);font-weight:700;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;margin-top:4px;}
 
   /* Looping hero clip from admin. Hidden until a clip exists. */
@@ -248,6 +254,7 @@
     </section>
 
     <button class="cta" id="cta" disabled><span>Enter code</span><span class="arrow" aria-hidden="true">→</span></button>
+    <button class="add-link" id="add-link" hidden>Already locked in? Add players →</button>
 
     <div class="ig-row">
       <a class="ig" href="https://www.instagram.com/thecook_out" target="_blank" rel="noopener" aria-label="The Cook Out on Instagram">
@@ -342,6 +349,12 @@ function render(first){
     cta.firstElementChild.textContent=s.full?"Run full":"Enter code";
     cta.onclick=()=>openCodeGate(s);
   }
+
+  // Captains can top up a team on any upcoming run that has teams in it.
+  const addable=upcoming.filter(s=>s.teams_count>0);
+  const al=document.getElementById("add-link");
+  al.hidden=!addable.length;
+  al.onclick=()=>openAddPlayers(addable);
 
   // Everything else that's coming up
   const rest=upcoming.filter(s=>s!==HERO);
@@ -515,6 +528,90 @@ function openBookingModal(session,code){
   }
 }
 
+// Add players to a team that's already booked. No login: the captain
+// proves it's their team with the run code, team name and their mobile.
+function openAddPlayers(runs){
+  const ov=document.getElementById("overlay");
+  const m=document.getElementById("modal");
+  m.className="modal blackcode";
+  const pick=runs.length>1?`<div class="field"><label>Run</label><select id="ap-run">${runs.map(s=>`<option value="${s.id}">${fmtDate(s.date)} · ${esc(s.start_time)} · ${s.tier==="blackcode"?"Code Black":"Open run"}</option>`).join("")}</select></div>`:"";
+  m.innerHTML=`
+    <div class="mono">Captains only</div>
+    <h2>Add players</h2>
+    <div class="mt">${runs.length===1?`${fmtDate(runs[0].date)} · ${runs[0].start_time}–${runs[0].end_time}`:"Pick your run"}</div>
+    ${pick}
+    <div class="field" id="ap-code-f"><label>Access Code</label><input id="ap-code" type="text" placeholder="Invite code" autocomplete="off"></div>
+    <div class="field"><label>Team Name</label><input id="ap-team" type="text" placeholder="Exactly as booked"></div>
+    <div class="field"><label>Captain Mobile</label><input id="ap-mobile" type="tel" placeholder="The number you booked with"></div>
+    <div class="err" id="ap-err"></div>
+    <button class="confirm" id="ap-find">Find my team</button>
+    <button class="cancel" id="ap-cancel">Cancel</button>`;
+  ov.classList.add("show");
+  const runOf=()=>{const v=document.getElementById("ap-run");return v?runs.find(s=>String(s.id)===v.value):runs[0];};
+  const syncCode=()=>{document.getElementById("ap-code-f").style.display=runOf().tier==="blackcode"?"":"none";};
+  syncCode(); const sel=document.getElementById("ap-run"); if(sel) sel.onchange=syncCode;
+  document.getElementById("ap-cancel").onclick=closeModal;
+  document.getElementById("ap-find").onclick=async()=>{
+    const session=runOf();
+    const code=document.getElementById("ap-code").value.trim();
+    const teamName=document.getElementById("ap-team").value.trim();
+    const captainMobile=document.getElementById("ap-mobile").value.trim();
+    const err=document.getElementById("ap-err");
+    if(session.tier==="blackcode"&&!code){err.textContent="Enter your access code.";return;}
+    if(!teamName||!captainMobile){err.textContent="Enter your team name and captain mobile.";return;}
+    const btn=document.getElementById("ap-find"); btn.disabled=true; err.textContent="";
+    const r=await fetch(API+"?action=check-team",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sessionId:session.id,code,teamName,captainMobile})}).then(x=>x.json()).catch(()=>({ok:false,error:"Network error. Try again."}));
+    btn.disabled=false;
+    if(!r.ok){err.textContent=r.error||"Couldn't find that team.";return;}
+    renderAddForm(session,{code,teamName,captainMobile},r);
+  };
+}
+function renderAddForm(session,who,team){
+  const m=document.getElementById("modal");
+  const price=team.price_per_head;
+  m.innerHTML=`
+    <div class="mono">Captains only</div>
+    <h2>${esc(team.team_name)}</h2>
+    <div class="mt">${fmtDate(session.date)} · ${session.start_time}–${session.end_time} · $${price}/head</div>
+    <div class="have">Already in (${team.players.length}/${team.max_players}): <b>${team.players.map(esc).join(", ")||"—"}</b></div>
+    ${team.can_add<1?`<p class="note">${team.players.length>=team.max_players?`Your team is at the ${team.max_players}-player limit.`:"The run has no spots left."}</p><button class="cancel" id="bk-cancel">Close</button>`:`
+    <label class="player-label">New players (up to ${team.can_add})</label>
+    <div class="player-list" id="player-list"><input type="text" placeholder="New player name" class="player-input"></div>
+    ${team.can_add>1?`<button class="add-player" id="add-player">+ Another player</button>`:""}
+    <label class="agree-row"><input type="checkbox" id="bk-agree"><span>The new players agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions and Waiver of Liability</a>.</span></label>
+    <div class="amount-note" id="amt-note"></div>
+    <div class="err" id="bk-err"></div>
+    <button class="confirm" id="bk-submit">Pay &amp; Add Players</button>
+    <button class="cancel" id="bk-cancel">Cancel</button>`}`;
+  document.getElementById("bk-cancel").onclick=closeModal;
+  if(team.can_add<1)return;
+  const list=document.getElementById("player-list");
+  const upd=()=>{const n=[...list.querySelectorAll(".player-input")].filter(i=>i.value.trim()).length;
+    document.getElementById("amt-note").innerHTML=`Total <b>$${(n*price).toFixed(2)}</b>`;};
+  const more=document.getElementById("add-player");
+  if(more) more.onclick=()=>{
+    if(list.children.length>=team.can_add)return;
+    const inp=document.createElement("input"); inp.type="text"; inp.className="player-input"; inp.placeholder="New player name"; inp.oninput=upd;
+    list.appendChild(inp); inp.focus();
+    if(list.children.length>=team.can_add) more.hidden=true;
+  };
+  list.querySelector("input").oninput=upd; upd();
+  document.getElementById("bk-submit").onclick=async()=>{
+    const players=[...list.querySelectorAll(".player-input")].map(i=>i.value.trim()).filter(Boolean);
+    const err=document.getElementById("bk-err");
+    if(!players.length){err.textContent="Add at least one new player.";return;}
+    if(!document.getElementById("bk-agree").checked){err.textContent="Please tick the box to agree to the Terms & Conditions.";return;}
+    m.querySelectorAll("button").forEach(b=>b.disabled=true); err.textContent="";
+    try{
+      const r=await fetch("/api/create-checkout",{method:"POST",headers:{"content-type":"application/json"},
+        body:JSON.stringify({sessionId:session.id,bookingType:"addplayers",code:who.code,teamName:who.teamName,captainMobile:who.captainMobile,players,agreed:true})}).then(x=>x.json());
+      if(r.ok&&r.url){window.location.href=r.url;return;}
+      err.textContent=r.error||"Couldn't start checkout.";
+    }catch(e){err.textContent="Network error. Try again.";}
+    m.querySelectorAll("button").forEach(b=>b.disabled=false);
+  };
+}
+
 function minPlayers(session){ return session.tier==="blackcode"?5:1; }
 // Opens Apple Maps on iPhone/iPad/Mac, Google Maps everywhere else.
 function mapsUrl(r,forceGoogle){
@@ -578,6 +675,11 @@ async function goToCheckout(errEl,payload,headCount){
     const r=await fetch("/api/create-checkout?cs="+encodeURIComponent(cs)).then(x=>x.json()).catch(()=>({}));
     if(!r.ok&&/refunded/.test(r.error||"")){showNotice("Run's full",r.error);history.replaceState(null,"","/");return;}
     if(r.ok){
+      if(r.bookingType==="addplayers"){
+        showNotice("Players added",`${r.added} added to ${r.name} · ${fmtDate(r.date)} · ${r.start_time}–${r.end_time}`,
+          r.location?`<div class="mono" style="margin-top:18px">Address</div><a class="addr" href="${esc(mapsUrl(r))}" target="_blank" rel="noopener">${esc(r.location)}<span>Tap for directions →</span></a>`:"");
+        load(false); return;
+      }
       showNotice(r.name?`${r.name} is in`:"You're in",
         `${fmtDate(r.date)} · ${r.start_time}–${r.end_time}`,
         r.location?`<div class="mono" style="margin-top:18px">Address</div><a class="addr" href="${esc(mapsUrl(r))}" target="_blank" rel="noopener">${esc(r.location)}<span>Tap for directions →</span></a><p class="note" style="margin-top:10px">Keep it to your team.</p><button class="confirm" id="nt-share" style="margin-top:14px;background:transparent;color:var(--bone);border:1px solid var(--hair-2)">Send to your team</button>`:`<p class="note" style="margin-top:14px">The address will be sent to you before the run.</p>`);

@@ -221,6 +221,29 @@
     .modal{max-width:480px;}
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+  /* Section bar */
+  .tabs{display:flex;gap:4px;padding:4px;margin:0 0 18px;border-radius:999px;background:var(--ink-3);box-shadow:inset 0 0 0 1px var(--hair);}
+  .tabs a{flex:1;min-height:40px;display:flex;align-items:center;justify-content:center;border-radius:999px;color:var(--silver);text-decoration:none;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;}
+  .tabs a:hover{color:var(--bone);}
+  .tabs a[aria-current="page"]{background:var(--gold-grad);color:#1E0514;font-weight:800;}
+  .tabs a:focus-visible{outline:2px solid var(--bone);outline-offset:2px;}
+  [data-view][hidden]{display:none!important;}
+  .page-h{margin:6px 2px 6px;font-family:var(--display);font-weight:400;font-size:44px;line-height:1;text-transform:uppercase;}
+  .page-sub{margin:0 2px 20px;color:var(--silver);font-size:13px;line-height:1.5;}
+  .courts{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .court{border-radius:18px;padding:18px 16px;background:var(--well);box-shadow:inset 0 3px 10px rgba(0,0,0,.85),0 0 0 1px rgba(253,235,221,.08);}
+  .court.one{background:linear-gradient(180deg,#2C0C1F,#1E0514);box-shadow:0 0 0 1px rgba(232,194,122,.5);}
+  .court .k{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--silver);text-transform:uppercase;}
+  .court.one .k{color:var(--gold);}
+  .court b{display:block;margin-top:10px;font-family:var(--display);font-weight:400;font-size:22px;line-height:1.1;text-transform:uppercase;}
+  .court p{margin:8px 0 0;font-size:12px;color:var(--silver);}
+  .rules{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;}
+  .rules li{display:grid;grid-template-columns:74px 1fr;gap:12px;align-items:center;padding:14px 18px;border-radius:16px;background:var(--ink-2);box-shadow:0 0 0 1px rgba(232,194,122,.16);font-size:13px;line-height:1.45;}
+  .rules li span{font-family:var(--display);font-size:22px;color:var(--gold);}
+  .partner-card{border-radius:26px;padding:24px;background:var(--ink-2);box-shadow:0 34px 70px rgba(0,0,0,.8),0 0 0 1px rgba(232,194,122,.22);}
+  .partner-card .cta{margin-top:20px;text-decoration:none;}
+  .empty{padding:22px;border-radius:16px;background:var(--ink-2);color:var(--silver);font-size:13px;text-align:center;box-shadow:0 0 0 1px rgba(232,194,122,.16);}
+  @media (min-width:900px){.tabs{max-width:560px;margin-bottom:26px;}.page-h{font-size:60px;}.courts,.rules{max-width:720px;}.partner-card{max-width:720px;}#past-list{max-width:720px;}}
 </style>
 </head>
 <body>
@@ -232,6 +255,15 @@
     <div class="mark">The Daily Bread<span class="tier">CODE BLACK</span></div>
     <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>Invite only</div>
   </header>
+
+  <nav class="tabs" aria-label="Sections">
+    <a href="#next" data-tab="next" aria-current="page">Next run</a>
+    <a href="#past" data-tab="past">Past runs</a>
+    <a href="#rules" data-tab="rules">Rules</a>
+    <a href="#partners" data-tab="partners">Partners</a>
+  </nav>
+
+  <div data-view="next">
 
   <main id="hero">
     <div class="mono when" id="when">Loading…</div>
@@ -276,6 +308,39 @@
     <div class="wall-grid">
       <article class="champ" id="champ"></article>
       <ol class="roll" id="roll"></ol>
+    </div>
+  </section>
+  </div>
+
+  <section data-view="past" hidden aria-labelledby="past-h">
+    <h1 class="page-h" id="past-h">Past runs</h1>
+    <p class="page-sub">Every run and who took the bread.</p>
+    <ol class="roll" id="past-list"></ol>
+  </section>
+
+  <section data-view="rules" hidden aria-labelledby="rules-h">
+    <h1 class="page-h" id="rules-h">How a run works</h1>
+    <p class="page-sub">Five teams. Two courts. First to six. Winner takes the pot.</p>
+    <div class="courts">
+      <div class="court one"><span class="k">Court 1 · Winners</span><b>Win 1 pt<br>Loss ½ pt</b><p>Lose and you drop down.</p></div>
+      <div class="court"><span class="k">Court 2 · Up &amp; coming</span><b>Win ½ pt<br>Loser sits</b><p>Win and you move up.</p></div>
+    </div>
+    <ol class="rules">
+      <li><span>6 min</span>Every game.</li>
+      <li><span>6 pts</span>First to six is top seed. If two teams hit six in the same round, the Court 1 team takes it. Next-most points is the challenger.</li>
+      <li><span>4 min</span>Sudden death settles a tie for challenger.</li>
+      <li><span>Final</span>5-minute games. If the top seed wins game one, it's done. If not, game two is sudden death.</li>
+      <li><span>Teams</span>5 to 7 players. The captain pays for every name entered.</li>
+    </ol>
+  </section>
+
+  <section data-view="partners" hidden aria-labelledby="partners-h">
+    <h1 class="page-h" id="partners-h">Match the pot</h1>
+    <p class="page-sub">Partners match the live prize pot dollar for dollar, so the winners play for double. Your name sits under the pot all week and on every run recap.</p>
+    <div class="partner-card">
+      <div class="mono" style="color:var(--gold)">Become a partner</div>
+      <p class="note" style="margin-top:10px">Send us your brand name, Instagram and website and we'll come back to you.</p>
+      <a class="cta" href="https://www.instagram.com/thecook_out" target="_blank" rel="noopener"><span>Message us</span><span class="arrow" aria-hidden="true">→</span></a>
     </div>
   </section>
 
@@ -325,7 +390,7 @@ function render(first){
     cta.disabled=true; cta.firstElementChild.textContent="No run scheduled";
   } else {
     const s=HERO;
-    document.getElementById("when").textContent=`Next run · ${fmtDate(s.date)} · ${s.start_time}`;
+    {const tp=tipoff(s);document.getElementById("when").textContent=`Next run · ${fmtDate(s.date)} · ${s.start_time}`+(tp?` · ${tp}`:"");}
     const locked=Math.min(s.teams_count,s.max_teams);
     const prevTeams=shownTeams;
     slots.innerHTML=Array.from({length:s.max_teams},(_,i)=>{
@@ -389,7 +454,9 @@ function slotHTML(i,on,isNew){
 })();
 
 // Winners wall: newest champions get the big card, the rest form the honour roll.
+let CHAMPS=[];
 function renderWall(list){
+  CHAMPS=list; renderPast();
   const wall=document.getElementById("wall");
   if(!list.length){wall.hidden=true;return;}
   wall.hidden=false;
@@ -706,6 +773,31 @@ function showNotice(title,line,extra=""){
   document.getElementById("overlay").classList.add("show");
   document.getElementById("nt-ok").onclick=closeModal;
 }
+
+function renderPast(){
+  const el=document.getElementById("past-list"); if(!el)return;
+  if(!CHAMPS.length){el.outerHTML='<div class="empty" id="past-list">The first run is still to be played.</div>';return;}
+  const total=CHAMPS.length;
+  el.innerHTML=CHAMPS.map((c,i)=>`<li><span class="no">${String(total-i).padStart(2,"0")}</span><span class="t">${esc(c.team_name)}<small>TOOK THE BREAD</small></span><span class="d">${fmtDate(c.date)}</span></li>`).join("");
+}
+function tipoff(s){
+  if(!s||!s.date)return"";
+  const m=String(s.start_time||"").trim().toLowerCase().match(/^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/);
+  let h=m?Number(m[1])%24:0; const mi=m?Number(m[2]||0):0;
+  if(m&&m[3]==="pm"&&h<12)h+=12; if(m&&m[3]==="am"&&h===12)h=0;
+  const t=new Date(`${s.date}T00:00:00`); t.setHours(h,mi,0,0);
+  const ms=t-Date.now(); if(isNaN(ms)||ms<=0)return"";
+  const d=Math.floor(ms/864e5), hh=Math.floor(ms/36e5)%24, mm=Math.floor(ms/6e4)%60;
+  return d>0?`Tip-off in ${d}d ${hh}h`:`Tip-off in ${hh}h ${mm}m`;
+}
+function showView(){
+  const v=(location.hash||"#next").slice(1);
+  const name=["next","past","rules","partners"].includes(v)?v:"next";
+  document.querySelectorAll("[data-view]").forEach(el=>el.hidden=el.dataset.view!==name);
+  document.querySelectorAll(".tabs a").forEach(a=>{ if(a.dataset.tab===name)a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+}
+window.addEventListener("hashchange",()=>{showView();window.scrollTo(0,0);});
+showView();
 
 load(true);
 setInterval(()=>{ if(!document.hidden) load(false); },15000);

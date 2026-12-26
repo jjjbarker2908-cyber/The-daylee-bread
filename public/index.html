@@ -124,6 +124,10 @@
     filter:drop-shadow(0 10px 18px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(232,194,122,.22));}
   .champ .took{display:block;margin-top:12px;font-family:var(--display);font-size:22px;letter-spacing:.32em;text-transform:uppercase;color:var(--bone);}
   .champ .cdate{display:block;margin:18px 0 0;color:var(--silver);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;}
+  .champ .spon{display:flex;flex-direction:column;align-items:center;gap:12px;width:70%;margin:22px auto 0;padding-top:20px;border-top:1px solid rgba(232,194,122,.22);}
+  .champ .spon small{font-size:10.5px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--gold);}
+  .champ .spon img{display:block;width:min(220px,100%);height:auto;}
+  .roll .t img{display:block;width:92px;height:auto;margin-top:7px;opacity:.85;}
   .roll{list-style:none;margin:0;padding:0;display:grid;gap:8px;align-content:start;}
   .roll li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;background:var(--ink-2);
     box-shadow:0 14px 28px rgba(0,0,0,.6),0 0 0 1px rgba(232,194,122,.16),inset 0 1px 0 rgba(253,235,221,.08);}
@@ -389,6 +393,11 @@ function slotHTML(i,on,isNew){
 })();
 
 // Winners wall: newest champions get the big card, the rest form the honour roll.
+// Run sponsors, by run date (YYYY-MM-DD). The logo shows with that run's winners.
+const RUN_SPONSORS={
+  "2026-12-24":{name:"Courtside",logo:"/sponsors/courtside.png",w:857,h:100}
+};
+const sponsorImg=d=>{const s=RUN_SPONSORS[String(d).slice(0,10)];return s?`<img src="${s.logo}" alt="Sponsored by ${esc(s.name)}" width="${s.w}" height="${s.h}">`:"";};
 function renderWall(list){
   const wall=document.getElementById("wall");
   if(!list.length){wall.hidden=true;return;}
@@ -400,11 +409,11 @@ function renderWall(list){
     <span class="rule"><i></i><b></b><i></i></span>
     <span class="name">${esc(top.team_name)}</span>
     <span class="took">took the bread</span>
-    <span class="cdate">${fmtDate(top.date)}</span>`;
+    <span class="cdate">${fmtDate(top.date)}</span>${sponsorImg(top.date)?`<span class="spon"><small aria-hidden="true">Sponsored by</small>${sponsorImg(top.date)}</span>`:""}`;
   const roll=document.getElementById("roll");
   roll.hidden=!rest.length;
   wall.querySelector(".wall-grid").classList.toggle("solo",!rest.length);
-  roll.innerHTML=rest.map((c,i)=>`<li><span class="no">${num(i+1)}</span><span class="t">${esc(c.team_name)}<small>TOOK THE BREAD</small></span><span class="d">${fmtDate(c.date)}</span></li>`).join("");
+  roll.innerHTML=rest.map((c,i)=>`<li><span class="no">${num(i+1)}</span><span class="t">${esc(c.team_name)}<small>TOOK THE BREAD</small>${sponsorImg(c.date)}</span><span class="d">${fmtDate(c.date)}</span></li>`).join("");
 }
 
 // Pot counter: rolls up from the last number the visitor saw.

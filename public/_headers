@@ -12,6 +12,9 @@
 /
   Content-Type: text/html; charset=utf-8
 
+/open-runs
+  Content-Type: text/html; charset=utf-8
+
 /admin.html
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store

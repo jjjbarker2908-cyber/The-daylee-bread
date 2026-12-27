@@ -1,6 +1,10 @@
 import { getStore } from "@netlify/blobs";
 import { checkAdmin, adminRefusal, isLocked, addStrike, sameSecret, LOCKED_MSG } from "../lib/guard.js";
 import { findCaptainTeam } from "../lib/team.js";
+import {
+  PRICE_PER_HEAD, BREAD_NAMES, OPEN_CUT_PER_PLAYER, OPEN_COURT_HIRE_ESTIMATE, dayBefore, signupsOpen, isReleased,
+  shortName, resolveLineup, lineupPlayers, storeLineup, buildLineup, pickName,
+} from "../lib/open.js";
 
 // All Daily Bread data lives under a single blob key as JSON.
 // Shape: { nextId, sessions:[{
@@ -16,7 +20,6 @@ import { findCaptainTeam } from "../lib/team.js";
 const STORE = "dailybread";
 const KEY = "runs";
 const DEFAULT_ADMIN_FEE = 60;
-const PRICE_PER_HEAD = { open: 12, blackcode: 20 };
 // Until real court hire is entered, the live pot allows for this hourly rate
 // so the public number never drops when the real figure goes in.
 const COURT_HIRE_PER_HOUR = 67;
@@ -39,6 +42,7 @@ function hoursOf(session) {
 }
 function courtHireFor(session) {
   const entered = Number(session.court_hire) || 0;
+  if (session.tier !== "blackcode") return session.door_entry ? 0 : entered || OPEN_COURT_HIRE_ESTIMATE;
   return entered > 0 ? entered : Math.round(hoursOf(session) * COURT_HIRE_PER_HOUR);
 }
 
@@ -52,8 +56,9 @@ function json(body, status = 200) {
 function defaultData() {
   return { nextId: 1, sessions: [], settings: { ...DEFAULT_SETTINGS } };
 }
-// Site switches. Code Black is always on; open runs and free agents are off until switched on in admin.
-const DEFAULT_SETTINGS = { open_enabled: false, free_agents_enabled: false };
+// Site switches. Code Black is always on. open_enabled: the open run page shows runs and takes bookings.
+// open_tab: the Open Runs tab shows on the site. free_agents_enabled: solo entries for Code Black.
+const DEFAULT_SETTINGS = { open_enabled: false, open_tab: false, free_agents_enabled: false };
 function getSettings(data) {
   return { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
 }
@@ -101,20 +106,24 @@ function capacity(session) {
   return (session.max_teams || 5) * (session.max_players_per_team || 7);
 }
 
-// Total entry money actually paid in for a Code Black run.
+// Total entry money actually paid in for a run.
 function collectedFor(session) {
-  const per = PRICE_PER_HEAD.blackcode;
+  const per = PRICE_PER_HEAD[session.tier] || PRICE_PER_HEAD.open;
   const paid = (x, heads) => (x.amount_paid != null ? Number(x.amount_paid) || 0 : heads * per);
   return (
     session.teams.reduce((sum, t) => sum + paid(t, t.players?.length || 0), 0) +
     (session.free_agents || []).filter((a) => a.payment_status === "paid").reduce((sum, a) => sum + paid(a, 1), 0)
   );
 }
+const cutFor = (session) => (session.per_player_cut != null ? Number(session.per_player_cut) : OPEN_CUT_PER_PLAYER);
 // What the winners actually take home: total actually paid in
 // minus court hire minus the flat admin fee. Never negative.
 function calcPot(session) {
-  if (session.tier !== "blackcode") return null;
   const collected = collectedFor(session);
+  if (session.tier !== "blackcode") {
+    const costs = courtHireFor(session) + playerCount(session) * cutFor(session) + (Number(session.ref_cost) || 0);
+    return Math.max(0, Math.round((collected - costs) * 100) / 100);
+  }
   const fee = session.admin_fee != null ? Number(session.admin_fee) : DEFAULT_ADMIN_FEE;
   const pot = collected - courtHireFor(session) - fee;
   return Math.max(0, Math.round(pot * 100) / 100);
@@ -139,16 +148,23 @@ function publicSession(session) {
     full: paidPlayers >= cap || session.teams.length >= (session.max_teams || 5),
     price_per_head: PRICE_PER_HEAD[session.tier] || PRICE_PER_HEAD.open,
   };
-  if (session.tier === "blackcode") {
-    // Live pot on the landing page: the total collected so far (labelled
-    // "Excludes fees" on the page), unless switched off in admin.
-    base.pot_visible = session.pot_visible !== false;
-    base.pot = base.pot_visible ? Math.round(collectedFor(session) * 100) / 100 : null;
-    // Location is intentionally withheld for Code Black in the public list —
-    // it's only ever returned directly to someone who has just paid, via the
-    // booking-confirmation response, never through the general session list.
-  } else {
-    base.location = session.location || "";
+  // Live pot on the landing page: the total collected so far (labelled
+  // "Excludes fees" on the page), unless switched off in admin.
+  base.pot_visible = session.pot_visible !== false;
+  base.pot = base.pot_visible ? Math.round(collectedFor(session) * 100) / 100 : null;
+  // Location is intentionally withheld from the public list for every run —
+  // it's only ever returned directly to someone who has just paid, via the
+  // booking-confirmation response, never through the general session list.
+  if (session.tier !== "blackcode") {
+    // Solos can still join once every team spot is taken, while there's room.
+    base.full = paidPlayers >= cap;
+    base.teams_full = session.teams.length >= base.max_teams;
+    base.solo_count = (session.free_agents || []).filter((a) => a.payment_status === "paid").length;
+    base.signups_open = signupsOpen(session);
+    base.closes_on = session.date ? dayBefore(session.date) : "";
+    base.door_entry = !!session.door_entry;
+    base.released = isReleased(session);
+    if (base.released) base.lineups = resolveLineup(session).teams.map((t) => ({ name: t.name, players: lineupPlayers(t).map(shortName) }));
   }
   return base;
 }
@@ -159,12 +175,22 @@ function championsList(data) {
   return (data.champions || [])
     .slice()
     .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.id || 0) - (a.id || 0))
-    .map((c) => ({ id: c.id, team_name: c.team_name, date: c.date, session_id: c.session_id ?? null }));
+    .map((c) => ({ id: c.id, team_name: c.team_name, date: c.date, session_id: c.session_id ?? null, tier: c.tier || "blackcode", players: c.players || [] }));
 }
 
+function adminLineup(session) {
+  const { teams, unplaced } = resolveLineup(session);
+  return {
+    built: !!session.lineup, released: isReleased(session),
+    teams: teams.map((t) => ({ key: t.key, name: t.name, pool: t.pool, booked: t.booked, solo_ids: t.solos.map((a) => a.id) })),
+    unplaced_ids: unplaced.map((a) => a.id),
+  };
+}
 function publicAdminSession(session) {
+  const open = session.tier !== "blackcode";
   return {
     ...publicSession(session),
+    ...(open ? { lineup: adminLineup(session), signups_closed: !!session.signups_closed, per_player_cut: cutFor(session), ref_cost: Number(session.ref_cost) || 0 } : {}),
     location: session.location || "",
     court_hire: session.court_hire, court_hire_used: courtHireFor(session), admin_fee: session.admin_fee ?? DEFAULT_ADMIN_FEE,
     code: session.tier === "blackcode" ? (session.code || "") : undefined,
@@ -180,6 +206,7 @@ function publicAdminSession(session) {
     })),
     free_agents: (session.free_agents || []).map((a) => ({
       id: a.id, name: a.name, mobile: a.mobile, payment_status: a.payment_status,
+      position: a.position || "", rating: a.rating || null,
       amount_paid: a.amount_paid || 0,
     })),
   };
@@ -197,7 +224,7 @@ async function handle(req, rawBody) {
       if (action === "admin-list") {
         const auth = await checkAdmin(req);
         if (auth !== "ok") return adminRefusal(auth);
-        return json({ ok: true, settings: getSettings(data), sessions: data.sessions.map(publicAdminSession), champions: championsList(data) });
+        return json({ ok: true, settings: getSettings(data), names: BREAD_NAMES, sessions: data.sessions.map(publicAdminSession), champions: championsList(data) });
       }
       const settings = getSettings(data);
       const visible = data.sessions.filter((s) => !s.hidden && (s.tier === "blackcode" || settings.open_enabled));
@@ -257,12 +284,13 @@ async function handle(req, rawBody) {
 
       // ---- Public: verify capacity before sending someone to Stripe ----
       if (action === "check-availability") {
-        const { sessionId, playerCount: wantCount } = body;
+        const { sessionId, playerCount: wantCount, bookingType } = body;
         const session = findSession(data, sessionId);
         if (!session || session.hidden) return json({ ok: false, error: "Session not found." }, 404);
         const remaining = capacity(session) - playerCount(session);
-        const teamsFull = session.teams.length >= (session.max_teams || 5);
-        return json({ ok: true, available: !teamsFull && remaining >= (Number(wantCount) || 1), remaining });
+        const soloOpen = bookingType === "agent" && session.tier !== "blackcode";
+        const teamsFull = !soloOpen && session.teams.length >= (session.max_teams || 5);
+        return json({ ok: true, teams_full: teamsFull, closed: !signupsOpen(session), available: signupsOpen(session) && !teamsFull && remaining >= (Number(wantCount) || 1), remaining });
       }
 
       // ---- ADMIN actions ----
@@ -274,6 +302,7 @@ async function handle(req, rawBody) {
         if (!isAdmin) return denied();
         const settings = getSettings(data);
         if (body.open_enabled != null) settings.open_enabled = !!body.open_enabled;
+        if (body.open_tab != null) settings.open_tab = !!body.open_tab;
         if (body.free_agents_enabled != null) settings.free_agents_enabled = !!body.free_agents_enabled;
         data.settings = settings;
         await saveData(store, data);
@@ -282,7 +311,7 @@ async function handle(req, rawBody) {
 
       if (action === "admin-create-session") {
         if (!isAdmin) return denied();
-        const { tier, date, start_time, end_time, location, location_lat, location_lon, court_hire, admin_fee, code, max_teams, max_players_per_team, hidden } = body;
+        const { tier, date, start_time, end_time, location, location_lat, location_lon, court_hire, admin_fee, code, max_teams, max_players_per_team, hidden, door_entry } = body;
         if (!tier || !date || !start_time || !end_time)
           return json({ ok: false, error: "Missing session details." }, 400);
         if (tier === "blackcode" && !code?.trim())
@@ -298,6 +327,7 @@ async function handle(req, rawBody) {
           max_teams: Number(max_teams) || 5,
           max_players_per_team: Number(max_players_per_team) || 7,
           pot_visible: true,
+          ...(tier === "blackcode" ? {} : { door_entry: !!door_entry, per_player_cut: OPEN_CUT_PER_PLAYER, ref_cost: 0 }),
           teams: [], free_agents: [],
           created_at: new Date().toISOString(),
         };
@@ -324,6 +354,12 @@ async function handle(req, rawBody) {
         if (max_teams != null) session.max_teams = Number(max_teams) || 5;
         if (max_players_per_team != null) session.max_players_per_team = Number(max_players_per_team) || 7;
         if (pot_visible != null) session.pot_visible = !!pot_visible;
+        if (session.tier !== "blackcode") {
+          if (body.door_entry != null) session.door_entry = !!body.door_entry;
+          if (body.signups_closed != null) session.signups_closed = !!body.signups_closed;
+          if (body.per_player_cut != null) session.per_player_cut = Math.max(0, Number(body.per_player_cut) || 0);
+          if (body.ref_cost != null) session.ref_cost = Math.max(0, Number(body.ref_cost) || 0);
+        }
         await saveData(store, data);
         return json({ ok: true, session: publicAdminSession(session) });
       }
@@ -331,17 +367,21 @@ async function handle(req, rawBody) {
       // ---- Winners wall: "<team> took the bread" ----
       if (action === "admin-crown") {
         if (!isAdmin) return denied();
-        const { sessionId, teamId, team_name, date } = body;
+        const { sessionId, teamId, lineupKey, team_name, date } = body;
         const session = sessionId != null ? findSession(data, Number(sessionId)) : null;
         const team = session && teamId != null ? session.teams.find((t) => t.id === Number(teamId)) : null;
-        const name = String(team ? team.name : team_name || "").trim().slice(0, 60);
+        // Open runs crown from the final line-up, so the players go up with the team.
+        const side = session && lineupKey ? resolveLineup(session).teams.find((t) => t.key === lineupKey) : null;
+        if (lineupKey && !side) return json({ ok: false, error: "Team not found." }, 404);
+        const tier = session ? session.tier : body.tier === "open" ? "open" : "blackcode";
+        const name = String(side ? side.name : team ? team.name : team_name || "").trim().slice(0, 60);
         const when = String((session && session.date) || date || "").slice(0, 10);
         if (!name) return json({ ok: false, error: "Pick the winning team or type a team name." }, 400);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(when)) return json({ ok: false, error: "Pick the date of the run." }, 400);
         if (!data.champions) data.champions = [];
         // One winner per run: crowning again replaces the earlier pick.
         if (session) data.champions = data.champions.filter((c) => c.session_id !== session.id);
-        data.champions.push({ id: newId(data), session_id: session ? session.id : null, team_name: name, date: when, created_at: new Date().toISOString() });
+        data.champions.push({ id: newId(data), session_id: session ? session.id : null, team_name: name, date: when, tier, players: side ? lineupPlayers(side).map(shortName) : [], created_at: new Date().toISOString() });
         await saveData(store, data);
         return json({ ok: true, champions: championsList(data) });
       }
@@ -350,6 +390,58 @@ async function handle(req, rawBody) {
         data.champions = (data.champions || []).filter((c) => c.id !== Number(body.id));
         await saveData(store, data);
         return json({ ok: true, champions: championsList(data) });
+      }
+
+      // ---- Open runs: rate solos, build balanced teams, tweak, announce ----
+      if (action.startsWith("admin-open-")) {
+        if (!isAdmin) return denied();
+        const session = findSession(data, Number(body.id));
+        if (!session || session.tier === "blackcode") return json({ ok: false, error: "Open run not found." }, 404);
+        const agent = (session.free_agents || []).find((a) => a.id === Number(body.agentId));
+        const { teams, unplaced } = resolveLineup(session);
+
+        if (action === "admin-open-rate") {
+          if (!agent) return json({ ok: false, error: "Player not found." }, 404);
+          const n = Math.round(Number(body.rating));
+          agent.rating = n >= 1 && n <= 5 ? n : null;
+        } else if (action === "admin-open-remove-solo") {
+          if (!agent) return json({ ok: false, error: "Player not found." }, 404);
+          session.free_agents = session.free_agents.filter((a) => a !== agent);
+        } else if (action === "admin-open-build") {
+          if (isReleased(session)) return json({ ok: false, error: "Teams are already up on the site. Take them down first to reshuffle." }, 400);
+          const built = buildLineup(session);
+          if (built.length < 2) return json({ ok: false, error: "Not enough players for two teams yet." }, 400);
+          storeLineup(session, built, false);
+        } else if (action === "admin-open-move") {
+          if (!agent || agent.payment_status !== "paid") return json({ ok: false, error: "Player not found." }, 404);
+          const to = body.to ? teams.find((t) => t.key === body.to) : null;
+          if (body.to && !to) return json({ ok: false, error: "Team not found." }, 404);
+          for (const t of teams) t.solos = t.solos.filter((a) => a !== agent);
+          if (to) {
+            if (lineupPlayers(to).length >= (session.max_players_per_team || 7)) return json({ ok: false, error: `${to.name} is full.` }, 400);
+            to.solos.push(agent);
+          } else if (isReleased(session)) return json({ ok: false, error: "Teams are up on the site, so everyone needs a team." }, 400);
+          storeLineup(session, teams);
+        } else if (action === "admin-open-name") {
+          const t = teams.find((x) => x.key === body.key && x.pool);
+          if (!t) return json({ ok: false, error: "Team not found." }, 404);
+          const taken = teams.filter((x) => x !== t).map((x) => x.name);
+          const want = String(body.name || "").trim().slice(0, 40) || pickName([...taken, t.name]);
+          if (taken.some((n) => n.toLowerCase() === want.toLowerCase())) return json({ ok: false, error: "Another team in this run has that name." }, 400);
+          t.name = want;
+          storeLineup(session, teams);
+        } else if (action === "admin-open-release") {
+          if (body.released) {
+            if (teams.length < 2) return json({ ok: false, error: "Build the teams first." }, 400);
+            if (teams.length > (session.max_teams || 5)) return json({ ok: false, error: "There are more teams than spots. Tap Build teams again." }, 400);
+            if (unplaced.length) return json({ ok: false, error: `${unplaced.length} solo player${unplaced.length === 1 ? " doesn't" : "s don't"} have a team yet.` }, 400);
+            session.signups_closed = true;
+          }
+          storeLineup(session, teams, !!body.released);
+        } else return json({ ok: false, error: "Unknown action." }, 400);
+
+        await saveData(store, data);
+        return json({ ok: true, session: publicAdminSession(session) });
       }
 
       if (action === "admin-delete-session") {
@@ -408,6 +500,8 @@ async function handle(req, rawBody) {
         const session = findSession(data, body.id);
         if (!session) return json({ ok: false, error: "Session not found." }, 404);
         const rows = [];
+        const sides = session.tier === "blackcode" ? [] : resolveLineup(session).teams;
+        const sideOf = (a) => sides.find((t) => t.solos.includes(a))?.name;
         for (const t of session.teams) {
           for (const p of t.players || []) {
             rows.push({
@@ -418,7 +512,7 @@ async function handle(req, rawBody) {
         }
         for (const a of session.free_agents || []) {
           rows.push({
-            team: "(free agent)", player: a.name, captain: a.name, mobile: a.mobile,
+            team: sideOf(a) || "(free agent)", player: a.name, position: a.position || "", captain: a.name, mobile: a.mobile,
             payment_status: a.payment_status, amount_paid: a.amount_paid || 0,
           });
         }

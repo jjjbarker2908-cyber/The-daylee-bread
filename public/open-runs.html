@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>THE DAILY BREAD — Open Runs</title>
+<meta name="description" content="THE DAILY BREAD open run. Team basketball in Melbourne, open to all. Bring a team or sign up solo. Five teams. One pot.">
+<meta name="theme-color" content="#1C040B">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<meta property="og:title" content="THE DAILY BREAD — Open Runs">
+<meta property="og:description" content="Open to all. Bring a team or sign up solo. Five teams. One pot. Winner takes it.">
+<meta property="og:image" content="/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:dark;
+    --ink:#1C040B; --ink-2:#3A0A17; --ink-3:#2A0710; --well:#150308;
+    --hair:rgba(255,123,28,.18); --hair-2:rgba(255,123,28,.35);
+    --bone:#F8ECD6; --mute:#B58F85; --silver:#DFC2AC; --ember:#FFC08A; --gold:#FF7B1C;
+    --display:'Anton','Impact','Arial Narrow',sans-serif; --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --gold-grad:linear-gradient(180deg,#FFA04D,#FF7414);
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;min-height:100svh;background:var(--ink);color:var(--bone);font-family:var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+  body::before{content:"";position:fixed;left:50%;top:-180px;width:760px;height:620px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,123,28,.22),rgba(255,123,28,.08) 55%,transparent 100%);pointer-events:none;z-index:0;}
+  .mono{font-family:var(--body);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--silver);}
+  .wrap{position:relative;z-index:1;max-width:430px;margin:0 auto;padding:0 16px calc(env(safe-area-inset-bottom) + 8px);}
+
+  /* Header */
+  header{display:flex;justify-content:space-between;align-items:center;padding:22px 0 20px;}
+  .mark{font-family:var(--display);font-size:24px;line-height:1;letter-spacing:.01em;text-transform:uppercase;color:var(--bone);}
+  .tier{display:block;margin-top:6px;font-family:var(--body);font-size:10px;font-weight:700;letter-spacing:3px;color:var(--gold);}
+  .badge{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;background:var(--ink-3);color:var(--gold);font-size:10.5px;font-weight:700;letter-spacing:2px;text-transform:uppercase;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,123,28,.35);}
+  .badge svg{width:12px;height:12px;flex:0 0 auto;}
+
+  .when{display:block;margin:0 0 14px;color:var(--silver);font-size:11px;}
+
+  /* Prize pot card */
+  .pot-card{position:relative;background:var(--ink-2);border-radius:26px;padding:26px 24px;box-shadow:0 34px 70px rgba(0,0,0,.8),0 0 0 1px rgba(255,123,28,.22),inset 0 1px 0 rgba(248,236,214,.12);overflow:hidden;}
+  .pot-card::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 70% at 50% 0%,rgba(255,123,28,.07),transparent 60%);pointer-events:none;}
+  .pot-top{display:flex;justify-content:space-between;align-items:center;}
+  .pot-top .lbl{font-size:11px;font-weight:700;letter-spacing:3px;color:var(--silver);text-transform:uppercase;}
+  .live-tag{display:inline-flex;align-items:center;gap:8px;color:var(--ember);font-size:11px;font-weight:800;letter-spacing:2px;}
+  .live{width:8px;height:8px;border-radius:50%;background:var(--ember);box-shadow:0 0 0 0 rgba(255,123,28,.55);animation:live 2s ease-out infinite;}
+  @keyframes live{70%{box-shadow:0 0 0 9px rgba(255,123,28,0);}100%{box-shadow:0 0 0 0 rgba(255,123,28,0);}}
+  .pot{position:relative;display:flex;align-items:flex-start;margin:18px 0 6px;font-family:var(--display);line-height:.95;font-variant-numeric:tabular-nums;filter:drop-shadow(0 10px 18px rgba(0,0,0,.65)) drop-shadow(0 0 22px rgba(255,123,28,.14));}
+  .pot .cur,.pot .num{background:linear-gradient(180deg,#FFB870 0%,#FF7B1C 45%,#EE5F0A 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;}
+  .pot .cur{font-size:min(52px,13vw);margin-top:.18em;margin-right:.04em;}
+  .pot .num{font-size:min(108px,26vw);display:inline-block;transform-origin:left bottom;}
+  .pot.sealed .num{font-size:min(72px,18vw);opacity:.7;}
+  .pot.bump .num{animation:bump .7s cubic-bezier(.2,.8,.2,1);}
+  @keyframes bump{30%{transform:scale(1.04);}}
+  .plus{position:absolute;right:0;top:4px;font-family:var(--body);font-weight:800;font-size:13px;letter-spacing:.08em;color:var(--ember);-webkit-text-fill-color:var(--ember);opacity:0;}
+  .plus.go{animation:plus 2.2s ease-out forwards;}
+  @keyframes plus{10%{opacity:1;transform:translateY(-6px);}75%{opacity:1;}100%{opacity:0;transform:translateY(-22px);}}
+  .pot-meta{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,123,28,.18);font-size:12px;font-weight:500;color:var(--silver);}
+  .pot-meta b{color:var(--bone);font-weight:700;}
+  .pot-note{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--mute);margin-top:2px;}
+  .addr{display:block;margin:6px 0 0;font-family:var(--display);font-size:24px;line-height:1.1;text-transform:uppercase;color:var(--gold);text-decoration:none;}
+  .addr span{display:block;margin-top:6px;font-family:var(--body);font-size:11px;font-weight:700;letter-spacing:2px;color:var(--silver);}
+
+  /* The five */
+  .five-head{display:flex;justify-content:space-between;align-items:baseline;margin:34px 2px 12px;}
+  .five-head h2{margin:0;font-family:var(--display);font-weight:400;font-size:20px;letter-spacing:.04em;text-transform:uppercase;}
+  .five-head .count{font-size:12px;font-weight:700;color:var(--gold);letter-spacing:.04em;}
+  .slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .slot{position:relative;height:104px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--well);box-shadow:inset 0 3px 10px rgba(0,0,0,.85),0 0 0 1px rgba(248,236,214,.08);color:var(--mute);transition:background .5s,box-shadow .5s,color .5s;}
+  .slot .n{font-family:var(--display);font-size:28px;line-height:1;}
+  .slot .s{font-size:9.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;}
+  .slot svg{width:16px;height:16px;}
+  .slot.on{background:linear-gradient(180deg,#571022,#3A0A17);color:var(--gold);box-shadow:0 16px 30px rgba(0,0,0,.7),0 0 0 1px rgba(255,123,28,.5),inset 0 1px 0 rgba(248,236,214,.15);}
+  .slot.new{animation:slotin 1s ease-out;}
+  @keyframes slotin{0%{box-shadow:0 0 0 2px var(--ember),0 0 30px rgba(255,123,28,.6);transform:translateY(-4px);}}
+  .sub{margin:14px 2px 0;color:var(--silver);font-size:13px;line-height:1.5;text-align:center;}
+
+  /* CTA */
+  .cta{margin-top:26px;width:100%;height:60px;display:flex;justify-content:center;align-items:center;gap:12px;border:none;border-radius:16px;background:var(--gold-grad);color:#3A0A17;font-family:var(--display);font-size:20px;letter-spacing:4px;text-transform:uppercase;cursor:pointer;box-shadow:0 18px 40px rgba(255,123,28,.28),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(58,10,23,.2);transition:transform .15s,filter .2s;}
+  .cta:hover{filter:brightness(1.05);}
+  .cta:active{transform:translateY(1px);}
+  .cta:focus-visible,.ig:focus-visible{outline:2px solid var(--bone);outline-offset:3px;}
+  .cta .arrow{font-family:var(--body);font-weight:800;letter-spacing:0;transition:transform .3s;}
+  .cta:hover .arrow{transform:translateX(4px);}
+  .cta:disabled{background:var(--well);color:var(--mute);cursor:default;box-shadow:inset 0 3px 10px rgba(0,0,0,.85),0 0 0 1px rgba(248,236,214,.1);filter:none;transform:none;}
+
+  .ig-row{display:flex;justify-content:center;margin-top:16px;}
+  .ig{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 20px;border-radius:999px;background:var(--ink-3);color:var(--bone);text-decoration:none;font-size:12px;font-weight:700;letter-spacing:2.5px;box-shadow:inset 0 0 0 1px rgba(255,123,28,.35),0 8px 20px rgba(0,0,0,.5);transition:box-shadow .2s;}
+  .ig:hover{box-shadow:inset 0 0 0 1px rgba(255,123,28,.7),0 8px 20px rgba(0,0,0,.5);}
+  .ig svg{width:18px;height:18px;color:var(--gold);}
+
+  /* Also coming up */
+  .more{margin-top:36px;}
+  .more>.mono{margin:0 2px 10px;display:block;}
+  .row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink-2);border:none;border-radius:16px;color:var(--bone);padding:16px 18px;margin-bottom:10px;cursor:pointer;text-align:left;font-family:var(--body);box-shadow:0 14px 28px rgba(0,0,0,.6),0 0 0 1px rgba(255,123,28,.16),inset 0 1px 0 rgba(248,236,214,.08);}
+  .row:disabled{opacity:.55;cursor:default;}
+  .row b{font-family:var(--display);font-weight:400;font-size:22px;letter-spacing:.02em;text-transform:uppercase;}
+  .row .mono{white-space:nowrap;}
+  .row>.mono{color:var(--gold);}
+
+  /* Winners wall */
+  .wall{margin-top:44px;}
+  .wall-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 12px;}
+  .wall-head h2{margin:0;font-family:var(--display);font-weight:400;font-size:20px;letter-spacing:.04em;text-transform:uppercase;}
+  .wall-head .count{font-size:12px;font-weight:700;color:var(--gold);letter-spacing:.04em;}
+  .wall-grid{display:grid;gap:12px;}
+  .champ{position:relative;overflow:hidden;border-radius:26px;padding:30px 24px 26px;text-align:center;
+    background:radial-gradient(120% 90% at 50% 0%,#6B142A 0%,#400B1A 45%,#240610 100%);
+    box-shadow:0 34px 70px rgba(0,0,0,.8),0 0 0 1px rgba(255,123,28,.55),inset 0 1px 0 rgba(248,236,214,.18),inset 0 0 60px rgba(255,123,28,.06);}
+  .champ::before{content:"";position:absolute;inset:8px;border-radius:20px;border:1px solid rgba(255,123,28,.2);pointer-events:none;}
+  .champ::after{content:"";position:absolute;left:-40%;top:0;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,190,130,.09),transparent);transform:skewX(-18deg);animation:sheen 6s ease-in-out infinite 1.5s;pointer-events:none;}
+  @keyframes sheen{0%{left:-40%}35%,100%{left:130%}}
+  .champ .k{font-size:10.5px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--gold);}
+  .champ .rule{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px auto 0;width:70%;}
+  .champ .rule i{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(255,123,28,.7));}
+  .champ .rule i:last-child{background:linear-gradient(270deg,transparent,rgba(255,123,28,.7));}
+  .champ .rule b{width:7px;height:7px;transform:rotate(45deg);background:var(--gold);box-shadow:0 0 12px rgba(255,123,28,.8);}
+  .champ .name{display:block;margin:18px 0 0;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:.92;letter-spacing:.01em;
+    font-size:clamp(52px,17vw,96px);overflow-wrap:anywhere;
+    background:linear-gradient(180deg,#FFB870 0%,#FF7B1C 45%,#EE5F0A 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 10px 18px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(255,123,28,.22));}
+  .champ .took{display:block;margin-top:12px;font-family:var(--display);font-size:22px;letter-spacing:.32em;text-transform:uppercase;color:var(--bone);}
+  .champ .cdate{display:block;margin:18px 0 0;color:var(--silver);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;}
+  .champ .spon{display:flex;flex-direction:column;align-items:center;gap:12px;width:70%;margin:22px auto 0;padding-top:20px;border-top:1px solid rgba(255,123,28,.22);}
+  .champ .spon small{font-size:10.5px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--gold);}
+  .champ .spon img{display:block;width:min(220px,100%);height:auto;}
+  .roll .t img{display:block;width:92px;height:auto;margin-top:7px;opacity:.85;}
+  .roll{list-style:none;margin:0;padding:0;display:grid;gap:8px;align-content:start;}
+  .roll li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;background:var(--ink-2);
+    box-shadow:0 14px 28px rgba(0,0,0,.6),0 0 0 1px rgba(255,123,28,.16),inset 0 1px 0 rgba(248,236,214,.08);}
+  .roll .no{font-family:var(--display);font-size:18px;color:var(--gold);min-width:2.2ch;}
+  .roll .t{font-family:var(--display);font-size:21px;text-transform:uppercase;letter-spacing:.02em;color:var(--bone);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .roll .t small{display:block;margin-top:3px;font-family:var(--body);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--mute);}
+  .roll .d{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--silver);white-space:nowrap;}
+
+  footer{display:flex;justify-content:space-between;align-items:center;margin-top:40px;padding:20px 2px 32px;border-top:1px solid rgba(255,123,28,.12);}
+  footer .mono{color:var(--mute);font-size:10.5px;}
+  footer a{color:var(--silver);text-underline-offset:3px;}
+  footer a:hover{color:var(--bone);}
+
+  /* Modal */
+  #overlay{position:fixed;inset:0;background:rgba(28,4,11,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:16px;overflow:auto;}
+  #overlay.show{display:flex;animation:fade .2s ease;}
+  @keyframes fade{from{opacity:0}}
+  .modal{background:var(--ink-2);border-radius:22px;padding:28px 22px;max-width:430px;width:100%;margin:6vh 0;box-shadow:0 34px 70px rgba(0,0,0,.8),0 0 0 1px rgba(255,123,28,.22),inset 0 1px 0 rgba(248,236,214,.1);}
+  .modal>.mono:first-child{color:var(--gold);}
+  .modal h2{margin:10px 0 0;font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:44px;line-height:.95;}
+  .modal .mt{font-size:12px;font-weight:500;letter-spacing:.04em;color:var(--silver);margin:12px 0 22px;padding-bottom:16px;border-bottom:1px solid var(--hair);}
+  .note{font-size:13px;color:var(--silver);line-height:1.5;margin:4px 0 8px;}
+  .field{margin-bottom:14px;}
+  .field label,.player-label{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--silver);margin-bottom:6px;}
+  .field input,.player-list input{width:100%;background:transparent;border:none;border-bottom:1px solid rgba(248,236,214,.2);color:var(--bone);padding:10px 0;font-size:16px;font-family:var(--body);border-radius:0;outline:none;transition:border-color .2s;}
+  .field input::placeholder,.player-list input::placeholder{color:var(--mute);}
+  .field input:focus,.player-list input:focus{border-color:var(--gold);}
+  #cg-code{font-weight:700;letter-spacing:.3em;text-transform:uppercase;font-size:22px;}
+  .booking-type{display:flex;margin-bottom:18px;border-radius:12px;overflow:hidden;background:var(--well);box-shadow:inset 0 2px 8px rgba(0,0,0,.8),0 0 0 1px rgba(248,236,214,.08);}
+  .bt-btn{flex:1;padding:12px;border:none;background:transparent;color:var(--mute);font-family:var(--body);font-weight:700;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;}
+  .bt-btn.active{background:var(--gold-grad);color:#3A0A17;border-radius:12px;}
+  .player-list input{margin-bottom:6px;}
+  .add-player{background:none;border:none;color:var(--gold);padding:10px 0;font-family:var(--body);font-weight:700;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;margin-bottom:10px;}
+  .agent-warn{border-left:2px solid var(--ember);color:var(--silver);font-size:13px;padding:4px 0 4px 12px;margin-bottom:16px;line-height:1.55;}
+  .agree-row{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:12.5px;line-height:1.45;color:var(--silver);cursor:pointer;}
+  .agree-row input{margin-top:1px;width:16px;height:16px;flex:0 0 auto;accent-color:var(--gold);cursor:pointer;}
+  .agree-row a{color:var(--gold);}
+  .agree-row.media{color:var(--mute);font-size:12px;}
+  .err{color:var(--ember);font-size:12.5px;min-height:16px;margin:8px 0;}
+  .amount-note{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--hair);margin:18px 0 6px;padding-top:14px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--silver);}
+  .amount-note b{font-family:var(--display);font-weight:400;font-size:30px;color:var(--gold);letter-spacing:0;}
+  .confirm{width:100%;min-height:56px;padding:16px;border:none;border-radius:14px;background:var(--gold-grad);color:#3A0A17;font-family:var(--display);font-size:17px;letter-spacing:3px;text-transform:uppercase;cursor:pointer;margin-top:6px;box-shadow:0 14px 30px rgba(255,123,28,.22),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(58,10,23,.2);}
+  .confirm:disabled{opacity:.5;}
+  .add-link{display:block;width:100%;margin-top:12px;padding:10px;border:none;background:none;color:var(--gold);font-family:var(--body);font-weight:700;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;}
+  .add-link[hidden]{display:none;}
+  .have{border-left:2px solid var(--gold);padding:2px 0 2px 12px;margin:0 0 16px;font-size:13px;color:var(--silver);line-height:1.6;}
+  .have b{color:var(--bone);font-weight:600;}
+  .field select{width:100%;background:transparent;border:none;border-bottom:1px solid rgba(248,236,214,.2);color:var(--bone);padding:10px 0;font-size:16px;font-family:var(--body);outline:none;}
+  .field select option{background:#3A0A17;}
+  .cancel{width:100%;padding:14px;border:none;background:transparent;color:var(--silver);font-family:var(--body);font-weight:700;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;margin-top:4px;}
+
+  /* Looping hero clip from admin. Hidden until a clip exists. */
+  .reel{position:fixed;inset:0;z-index:0;overflow:hidden;opacity:0;transition:opacity 1.2s;pointer-events:none;}
+  .reel.ready{opacity:1;}
+  .reel video{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.1);}
+  .reel::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(28,4,11,.6) 0%,rgba(28,4,11,.82) 55%,var(--ink) 100%);}
+  @media (max-width:360px){
+    .slot{height:92px;}
+    .slot .n{font-size:24px;}
+    .slot .s{font-size:8.5px;letter-spacing:1px;}
+    .badge{padding:8px 11px;letter-spacing:1.5px;}
+  }
+  /* Laptops and big tablets: pot on the left, the five on the right */
+  @media (min-width:900px){
+    .wrap{max-width:1140px;padding:0 40px 8px;}
+    header{padding:34px 0 30px;}
+    .mark{font-size:30px;}
+    body::before{width:1200px;height:760px;top:-260px;}
+    main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"when when" "pot side";column-gap:44px;align-items:stretch;}
+    .when{grid-area:when;font-size:12px;margin-bottom:18px;}
+    .pot-card{grid-area:pot;display:flex;flex-direction:column;justify-content:space-between;padding:34px 36px;border-radius:30px;}
+    .pot .cur{font-size:84px;}
+    .pot .num{font-size:clamp(150px,14vw,210px);}
+    .pot.sealed .num{font-size:120px;}
+    .pot-note{font-size:12px;}
+    .pot-meta{font-size:14px;}
+    .side{grid-area:side;display:flex;flex-direction:column;}
+    .five-head{margin-top:4px;}
+    .slots{gap:10px;}
+    .slot{height:150px;border-radius:18px;}
+    .slot .n{font-size:40px;}
+    .sub{text-align:left;margin:16px 0 28px;font-size:14px;}
+    .cta{margin-top:auto;height:72px;font-size:22px;}
+    .ig-row{justify-content:flex-start;}
+    .more{margin-top:48px;}
+    #more-list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+    #more-list .row{margin:0;}
+    .wall{margin-top:64px;}
+    .wall-head h2{font-size:26px;}
+    .wall-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:stretch;}
+    .wall-grid.solo{grid-template-columns:1fr;}
+    .champ{display:flex;flex-direction:column;justify-content:center;padding:48px 40px;min-height:360px;}
+    .champ .name{font-size:clamp(80px,8.5vw,124px);}
+    .champ .took{font-size:28px;}
+    .modal{max-width:480px;}
+  }
+  /* No glow */
+  body::before{background:radial-gradient(closest-side,rgba(104,22,44,.5),rgba(104,22,44,.18) 55%,transparent 100%);}
+  .pot{filter:none;}
+  .pot-card::after{background:none;}
+  .cta:not(:disabled){box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(58,10,23,.2);}
+  .confirm{box-shadow:0 12px 26px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(58,10,23,.2);}
+  .champ{box-shadow:0 34px 70px rgba(0,0,0,.8),0 0 0 1px rgba(255,123,28,.55),inset 0 1px 0 rgba(248,236,214,.18);}
+  .champ .name{filter:drop-shadow(0 8px 14px rgba(0,0,0,.5));}
+  .champ .rule b{box-shadow:none;}
+  /* Premium shimmer on the prize pot: painted by script each frame, so every phone redraws it */
+  .pot .cur,.pot .num{background-image:linear-gradient(180deg,#FFB870 0%,#FF7B1C 45%,#EE5F0A 100%);-webkit-background-clip:text;background-clip:text;}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+
+  /* Code Black / Open Runs tabs. Hidden until switched on in admin. */
+  .tabs{display:flex;gap:4px;margin:0 0 20px;padding:4px;border-radius:14px;background:var(--well);box-shadow:inset 0 2px 8px rgba(0,0,0,.8),0 0 0 1px var(--hair);}
+  .tabs[hidden]{display:none;}
+  .tabs a{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:11px;color:var(--silver);text-decoration:none;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;}
+  .tabs a[aria-current]{background:var(--ink-2);color:var(--gold);box-shadow:inset 0 0 0 1px var(--hair-2);}
+  .tabs a:focus-visible,.wall-ig:focus-visible{outline:2px solid var(--bone);outline-offset:2px;}
+  .wall-ig{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:1.5px;text-decoration:none;position:relative;z-index:1;}
+  @media (min-width:900px){.tabs{max-width:380px;margin-bottom:28px;}.champ .wall-ig{align-self:center;}}
+
+  .champ .who{display:block;margin:16px auto 0;max-width:34ch;color:var(--bone);font-size:14px;font-weight:600;line-height:1.6;}
+  .roll .t em{display:block;margin-top:5px;font-family:var(--body);font-style:normal;font-size:12px;font-weight:500;letter-spacing:0;line-height:1.5;text-transform:none;color:var(--silver);white-space:normal;}
+  /* Announced teams */
+  .teams{margin-top:44px;}
+  .team-grid{display:grid;gap:12px;}
+  .team{border-radius:20px;padding:20px;background:var(--ink-2);box-shadow:0 14px 28px rgba(0,0,0,.6),0 0 0 1px var(--hair),inset 0 1px 0 rgba(248,236,214,.08);}
+  .team h3{margin:0 0 12px;font-family:var(--display);font-weight:400;font-size:26px;line-height:1;letter-spacing:.02em;text-transform:uppercase;color:var(--gold);overflow-wrap:anywhere;}
+  .team ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:14px;font-weight:500;}
+  .team li{overflow-wrap:anywhere;}
+  @media (min-width:900px){.teams{margin-top:64px;}.teams .wall-head h2{font-size:26px;}.team-grid{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="reel" id="reel" aria-hidden="true">
+  <video id="reel-video" autoplay muted loop playsinline preload="metadata"></video>
+</div>
+<div class="wrap">
+  <header>
+    <div class="mark">The Daily Bread<span class="tier">OPEN RUN</span></div>
+    <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.7"/></svg>Open to all</div>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="Runs" hidden>
+    <a href="/">Code Black</a>
+    <a href="/open-runs" aria-current="page">Open Runs</a>
+  </nav>
+
+  <main id="hero">
+    <div class="mono when" id="when">Loading…</div>
+
+    <section class="pot-card" aria-label="Prize pot">
+      <div class="pot-top">
+        <span class="lbl">Prize pot</span>
+        <span class="live-tag"><span class="live"></span>LIVE</span>
+      </div>
+      <div class="pot" id="pot"><span class="cur">$</span><span class="num" id="pot-num">0</span><span class="plus" id="plus"></span></div>
+      <div class="pot-note" id="pot-note">Collected so far · Excludes fees</div>
+      <div class="pot-meta"><span><b>$20</b> / head</span><span>Winner takes all</span></div>
+    </section>
+
+    <div class="side">
+    <section aria-label="The five teams">
+      <div class="five-head"><h2>The Five</h2><span class="count" id="locked"></span></div>
+      <div class="slots" id="slots"></div>
+      <p class="sub" id="sub">Grows with every player that locks in. Five teams. Winner takes it.</p>
+    </section>
+
+    <button class="cta" id="cta" disabled><span>Get in the run</span><span class="arrow" aria-hidden="true">→</span></button>
+    <button class="add-link" id="add-link" hidden>Already locked in? Add players →</button>
+
+    <div class="ig-row">
+      <a class="ig" href="https://www.instagram.com/thecook_out" target="_blank" rel="noopener" aria-label="The Cook Out on Instagram">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>
+        <span style="letter-spacing:1.5px">@thecook_out</span>
+      </a>
+    </div>
+    </div>
+  </main>
+
+
+  <section class="teams" id="teams" hidden aria-label="The teams">
+    <div class="wall-head"><h2>The teams</h2><span class="count" id="teams-when"></span></div>
+    <div class="team-grid" id="team-grid"></div>
+  </section>
+
+  <section class="more" id="more" hidden>
+    <div class="mono">Also coming up</div>
+    <div id="more-list"></div>
+  </section>
+
+  <section class="wall" id="wall" hidden aria-label="Took the bread">
+    <div class="wall-head"><h2>Took the bread</h2><span class="count" id="wall-count"></span></div>
+    <div class="wall-grid">
+      <article class="champ" id="champ"></article>
+      <ol class="roll" id="roll"></ol>
+    </div>
+  </section>
+
+  <footer>
+    <span class="mono">Melbourne</span>
+    <span class="mono"><a href="/terms.html">Terms &amp; waiver</a></span>
+  </footer>
+</div>
+
+<div id="overlay"><div class="modal" id="modal"></div></div>
+
+<script>
+const API="/api/runs";
+let SESSIONS=[], SETTINGS={}, HERO=null, shownPot=null, shownTeams=null;
+
+function fmtDate(s){if(!s)return"";const d=new Date(s+"T00:00:00");return d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"});}
+const money=n=>Math.round(n).toLocaleString("en-AU");
+function seen(id,v){try{if(v===undefined)return JSON.parse(localStorage.getItem("tdb-pot-"+id));localStorage.setItem("tdb-pot-"+id,JSON.stringify(v));}catch(e){return null;}}
+
+async function load(first){
+  try{
+    const d=await fetch(API,{cache:"no-store"}).then(r=>r.json());
+    SETTINGS=d.settings||{};
+    document.getElementById("tabs").hidden=!SETTINGS.open_tab;
+    renderWall((d.champions||[]).filter(c=>c.tier==="open"));
+    SESSIONS=(d.sessions||[]).filter(s=>s.tier==="open")
+      .sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+    render(first);
+  }catch(e){ if(first) document.getElementById("when").textContent="Couldn't load. Refresh to try again."; }
+}
+
+function render(first){
+  const today=new Date().toISOString().slice(0,10);
+  const upcoming=SESSIONS.filter(s=>!s.date||s.date>=today);
+  HERO=upcoming.find(s=>!s.full&&s.signups_open)||upcoming[0]||null;
+  renderTeams(upcoming.filter(s=>s.released));
+  const cta=document.getElementById("cta");
+  const slots=document.getElementById("slots");
+
+  if(!HERO){
+    document.getElementById("when").textContent="Next run · Dropping soon";
+    document.getElementById("pot").classList.add("sealed");
+    document.getElementById("pot-num").textContent="—";
+    document.getElementById("pot-note").hidden=true;
+    document.getElementById("sub").textContent="The next open run drops here.";
+    slots.innerHTML=Array.from({length:5},(_,i)=>slotHTML(i,false,false)).join("");
+    document.getElementById("locked").textContent="0 of 5 locked";
+    cta.disabled=true; cta.firstElementChild.textContent="No run scheduled";
+  } else {
+    const s=HERO;
+    document.getElementById("when").textContent=`Next run · ${fmtDate(s.date)} · ${s.start_time}`;
+    const locked=Math.min(s.released?s.lineups.length:s.teams_count,s.max_teams);
+    const prevTeams=shownTeams;
+    slots.innerHTML=Array.from({length:s.max_teams},(_,i)=>{
+      const on=i<locked, isNew=on&&prevTeams!=null&&i>=prevTeams;
+      return slotHTML(i,on,isNew);
+    }).join("");
+    shownTeams=locked;
+    document.getElementById("locked").textContent=`${locked} of ${s.max_teams} locked`+(s.solo_count&&!s.released?` · ${s.solo_count} solo`:"");
+    document.getElementById("sub").textContent=s.released?"Teams are locked. Find yours below."
+      :!s.signups_open?"Sign-ups are closed. Teams go up on this page before the run."
+      :`Grows with every player that locks in. Bring a team or come solo. Sign-ups close 6 PM ${fmtDate(s.closes_on)}.`+(s.door_entry?" Venue entry, usually $5, is paid at the door.":"");
+    const potEl=document.getElementById("pot");
+    document.getElementById("pot-note").hidden=s.pot==null;
+    if(s.pot==null){
+      potEl.classList.add("sealed");
+      document.getElementById("pot-num").textContent="Sealed";
+    } else {
+      potEl.classList.remove("sealed");
+      const from=shownPot!=null?shownPot:(first?(seen(s.id)??0):s.pot);
+      countTo(from,s.pot);
+      seen(s.id,s.pot);
+    }
+    cta.disabled=!!s.full||!s.signups_open;
+    cta.firstElementChild.textContent=s.released?"Teams locked":!s.signups_open?"Sign-ups closed":s.full?"Run full":"Get in the run";
+    cta.onclick=()=>openBookingModal(s);
+  }
+
+  // Captains can top up a team on any upcoming run that has teams in it.
+  const addable=upcoming.filter(s=>s.teams_count>0&&s.signups_open&&!s.full);
+  const al=document.getElementById("add-link");
+  al.hidden=!addable.length;
+  al.onclick=()=>openAddPlayers(addable);
+
+  // Everything else that's coming up
+  const rest=upcoming.filter(s=>s!==HERO);
+  document.getElementById("more").hidden=!rest.length;
+  document.getElementById("more-list").innerHTML=rest.map(s=>`<button class="row" data-sid="${s.id}" ${s.full||!s.signups_open?'disabled':''}>
+      <span><span class="mono">${s.tier==="blackcode"?"Code Black":"Open run"}</span><br><b>${fmtDate(s.date)}</b></span>
+      <span class="mono">${s.full?"Full":!s.signups_open?"Closed":(s.tier==="blackcode"?`${Math.min(s.teams_count,s.max_teams)}/${s.max_teams} teams →`:`$${s.price_per_head} · Book →`)}</span>
+    </button>`).join("");
+  document.querySelectorAll("#more-list .row").forEach(b=>b.onclick=()=>{
+    const s=SESSIONS.find(x=>String(x.id)===b.dataset.sid); if(!s)return;
+    openBookingModal(s);
+  });
+}
+
+// Final teams, once they're announced from admin.
+function renderTeams(runs){
+  document.getElementById("teams").hidden=!runs.length;
+  document.getElementById("teams-when").textContent=runs.length===1?fmtDate(runs[0].date):"";
+  document.getElementById("team-grid").innerHTML=runs.map(s=>s.lineups.map(t=>`<article class="team">${runs.length>1?`<span class="mono">${fmtDate(s.date)}</span>`:""}<h3>${esc(t.name)}</h3><ul>${t.players.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></article>`).join("")).join("");
+}
+
+const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function slotHTML(i,on,isNew){
+  const n=String(i+1).padStart(2,"0");
+  return `<div class="slot ${on?'on':''} ${isNew?'new':''}" aria-label="Team ${i+1} ${on?'locked in':'open'}"><span class="n">${n}</span>${on?CHECK:'<span class="s">Open</span>'}</div>`;
+}
+
+// Hero loop: a random live clip from admin each visit; plain black if none.
+(async function(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  try{
+    const r=await fetch("/api/hero").then(x=>x.json());
+    const clips=r.clips||[]; if(!clips.length)return;
+    const c=clips[Math.floor(Math.random()*clips.length)];
+    const v=document.getElementById("reel-video");
+    v.addEventListener("canplay",()=>{document.getElementById("reel").classList.add("ready");v.play().catch(()=>{});},{once:true});
+    v.src="/api/hero?id="+encodeURIComponent(c.id);
+  }catch(e){}
+})();
+
+// Winners wall: newest champions get the big card, the rest form the honour roll.
+// Run sponsors, by run date (YYYY-MM-DD). The logo shows with that run's winners.
+const RUN_SPONSORS={};
+const sponsorImg=d=>{const s=RUN_SPONSORS[String(d).slice(0,10)];return s?`<img src="${s.logo}" alt="Sponsored by ${esc(s.name)}" width="${s.w}" height="${s.h}">`:"";};
+function renderWall(list){
+  const wall=document.getElementById("wall");
+  if(!list.length){wall.hidden=true;return;}
+  wall.hidden=false;
+  const total=list.length, num=i=>String(total-i).padStart(2,"0");
+  const [top,...rest]=list;
+  document.getElementById("wall-count").textContent=total===1?"1 champion":`${total} champions`;
+  document.getElementById("champ").innerHTML=`<span class="k">Latest champions · No. ${num(0)}</span>
+    <span class="rule"><i></i><b></b><i></i></span>
+    <span class="name">${esc(top.team_name)}</span>
+    <span class="took">took the bread</span>${(top.players||[]).length?`<span class="who">${top.players.map(esc).join(" · ")}</span>`:""}
+    <span class="cdate">${fmtDate(top.date)}</span>${sponsorImg(top.date)?`<span class="spon"><small aria-hidden="true">Sponsored by</small>${sponsorImg(top.date)}</span>`:""}
+    <a class="wall-ig" href="https://www.instagram.com/thecook_out" target="_blank" rel="noopener">@thecook_out</a>`;
+  const roll=document.getElementById("roll");
+  roll.hidden=!rest.length;
+  wall.querySelector(".wall-grid").classList.toggle("solo",!rest.length);
+  roll.innerHTML=rest.map((c,i)=>`<li><span class="no">${num(i+1)}</span><span class="t">${esc(c.team_name)}<small>TOOK THE BREAD</small>${(c.players||[]).length?`<em>${c.players.map(esc).join(" · ")}</em>`:""}${sponsorImg(c.date)}</span><span class="d">${fmtDate(c.date)}</span></li>`).join("");
+}
+
+// Pot counter: rolls up from the last number the visitor saw.
+let raf=null;
+function countTo(from,to){
+  const el=document.getElementById("pot-num");
+  if(raf)cancelAnimationFrame(raf);
+  if(to>from&&shownPot!=null){
+    const p=document.getElementById("plus");
+    p.textContent=`+$${money(to-from)}`; p.classList.remove("go"); void p.offsetWidth; p.classList.add("go");
+    const pot=document.getElementById("pot"); pot.classList.remove("bump"); void pot.offsetWidth; pot.classList.add("bump");
+  }
+  shownPot=to;
+  if(from===to||matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=money(to);return;}
+  const t0=performance.now(), dur=from===0?1800:1200;
+  const step=t=>{const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3);
+    el.textContent=money(from+(to-from)*e); if(k<1)raf=requestAnimationFrame(step);};
+  raf=requestAnimationFrame(step);
+}
+
+function closeModal(){document.getElementById("overlay").classList.remove("show");}
+
+function openBookingModal(session,code){
+  const bc=session.tier==="blackcode";
+  const ov=document.getElementById("overlay");
+  const m=document.getElementById("modal");
+  m.className="modal"+(bc?" blackcode":"");
+  m.innerHTML=`
+    <div class="mono">${bc?'Code Black · Team entry':'Open Run'}</div>
+    <h2>${bc?'Lock in your team':'Book your spot'}</h2>
+    <div class="mt">${fmtDate(session.date)} · ${session.start_time}–${session.end_time} · $${session.price_per_head}/head</div>
+    <div class="booking-type" style="display:flex">
+      <button class="bt-btn active" id="bt-team">Full Team</button>
+      <button class="bt-btn" id="bt-agent">Free Agent</button>
+    </div>
+    <div id="booking-form"></div>`;
+  ov.classList.add("show");
+  // Once every team spot is taken, solos can still join while there's room.
+  let mode=session.teams_full?"agent":"team";
+  if(session.teams_full){document.getElementById("bt-team").style.display="none";document.getElementById("bt-agent").classList.add("active");}
+  renderBookingForm();
+  document.getElementById("bt-team").onclick=()=>{mode="team";document.getElementById("bt-team").classList.add("active");document.getElementById("bt-agent").classList.remove("active");renderBookingForm();};
+  document.getElementById("bt-agent").onclick=()=>{mode="agent";document.getElementById("bt-agent").classList.add("active");document.getElementById("bt-team").classList.remove("active");renderBookingForm();};
+
+  function renderBookingForm(){
+    const box=document.getElementById("booking-form");
+    if(mode==="team"){
+      box.innerHTML=`
+        <div class="field"><label>Team Name</label><input id="tm-name" type="text" placeholder="Team name"></div>
+        <div class="field"><label>Captain Name</label><input id="tm-cname" type="text" placeholder="Your name"></div>
+        <div class="field"><label>Captain Mobile</label><input id="tm-cmobile" type="tel" placeholder="04xx xxx xxx"></div>
+        <label class="player-label">Players (${minPlayers(session)>1?`at least ${minPlayers(session)}, `:''}up to ${session.max_players_per_team})</label>
+        <div class="player-list" id="player-list">
+          ${Array.from({length:minPlayers(session)},(_,i)=>`<input type="text" placeholder="Player ${i+1} name" class="player-input">`).join("")}
+        </div>
+        <button class="add-player" id="add-player">+ Add Player</button>
+        ${agreeBlock()}
+        <div class="amount-note" id="amt-note">Total: <b>$0.00</b></div>
+        <div class="err" id="bk-err"></div>
+        <button class="confirm" id="bk-submit">Pay &amp; Book Team</button>
+        <button class="cancel" id="bk-cancel">Cancel</button>`;
+      const list=document.getElementById("player-list");
+      document.getElementById("add-player").onclick=()=>{
+        if(list.children.length>=session.max_players_per_team)return;
+        const inp=document.createElement("input");
+        inp.type="text";inp.className="player-input";
+        inp.placeholder=`Player ${list.children.length+1} name`;
+        inp.oninput=updateAmount;
+        list.appendChild(inp);
+        updateAmount();
+      };
+      list.querySelectorAll(".player-input").forEach(i=>i.oninput=updateAmount);
+      updateAmount();
+      function updateAmount(){
+        const filled=[...list.querySelectorAll(".player-input")].filter(i=>i.value.trim()).length;
+        document.getElementById("amt-note").innerHTML=`Total: <b>$${(filled*session.price_per_head).toFixed(2)}</b> (${filled} player${filled===1?'':'s'})`;
+      }
+      document.getElementById("bk-cancel").onclick=closeModal;
+      document.getElementById("bk-submit").onclick=()=>submitTeam(session,code);
+    } else {
+      box.innerHTML=`
+        <div class="agent-warn">You're entering as a <b>free agent</b>. You'll be placed in a team, or fill a gap in one that's short. Sign-ups close the day before, then teams go up on this page.</div>
+        <div class="field"><label>Your Name</label><input id="ag-name" type="text" placeholder="First and last name"></div>
+        <div class="field"><label>Mobile</label><input id="ag-mobile" type="tel" placeholder="04xx xxx xxx"></div>
+        <div class="field"><label for="ag-pos">Position</label><select id="ag-pos"><option value="">Pick one</option><option>Guard</option><option>Wing</option><option>Big</option></select></div>
+        ${agreeBlock()}
+        <div class="amount-note">Total: <b>$${session.price_per_head.toFixed(2)}</b></div>
+        <div class="err" id="bk-err"></div>
+        <button class="confirm" id="bk-submit">Pay &amp; Join as Free Agent</button>
+        <button class="cancel" id="bk-cancel">Cancel</button>`;
+      document.getElementById("bk-cancel").onclick=closeModal;
+      document.getElementById("bk-submit").onclick=()=>submitAgent(session,code);
+    }
+  }
+  function agreeBlock(){
+    return `<label class="agree-row"><input type="checkbox" id="bk-agree"><span>I have read and agree to the <a href="/terms.html" target="_blank">Terms &amp; Conditions and Waiver of Liability</a>, including the cancellation and prize pot terms.</span></label>
+    <label class="agree-row media"><input type="checkbox" id="bk-media"><span>I consent to photos/video for promotional use. <em>(Optional)</em></span></label>`;
+  }
+}
+
+// Add players to a team that's already booked. No login: the captain
+// proves it's their team with the run code, team name and their mobile.
+function openAddPlayers(runs){
+  const ov=document.getElementById("overlay");
+  const m=document.getElementById("modal");
+  m.className="modal blackcode";
+  const pick=runs.length>1?`<div class="field"><label>Run</label><select id="ap-run">${runs.map(s=>`<option value="${s.id}">${fmtDate(s.date)} · ${esc(s.start_time)} · ${s.tier==="blackcode"?"Code Black":"Open run"}</option>`).join("")}</select></div>`:"";
+  m.innerHTML=`
+    <div class="mono">Captains only</div>
+    <h2>Add players</h2>
+    <div class="mt">${runs.length===1?`${fmtDate(runs[0].date)} · ${runs[0].start_time}–${runs[0].end_time}`:"Pick your run"}</div>
+    ${pick}
+    <div class="field" id="ap-code-f"><label>Access Code</label><input id="ap-code" type="text" placeholder="Invite code" autocomplete="off"></div>
+    <div class="field"><label>Team Name</label><input id="ap-team" type="text" placeholder="Exactly as booked"></div>
+    <div class="field"><label>Captain Mobile</label><input id="ap-mobile" type="tel" placeholder="The number you booked with"></div>
+    <div class="err" id="ap-err"></div>
+    <button class="confirm" id="ap-find">Find my team</button>
+    <button class="cancel" id="ap-cancel">Cancel</button>`;
+  ov.classList.add("show");
+  const runOf=()=>{const v=document.getElementById("ap-run");return v?runs.find(s=>String(s.id)===v.value):runs[0];};
+  const syncCode=()=>{document.getElementById("ap-code-f").style.display=runOf().tier==="blackcode"?"":"none";};
+  syncCode(); const sel=document.getElementById("ap-run"); if(sel) sel.onchange=syncCode;
+  document.getElementById("ap-cancel").onclick=closeModal;
+  document.getElementById("ap-find").onclick=async()=>{
+    const session=runOf();
+    const code=document.getElementById("ap-code").value.trim();
+    const teamName=document.getElementById("ap-team").value.trim();
+    const captainMobile=document.getElementById("ap-mobile").value.trim();
+    const err=document.getElementById("ap-err");
+    if(session.tier==="blackcode"&&!code){err.textContent="Enter your access code.";return;}
+    if(!teamName||!captainMobile){err.textContent="Enter your team name and captain mobile.";return;}
+    const btn=document.getElementById("ap-find"); btn.disabled=true; err.textContent="";
+    const r=await fetch(API+"?action=check-team",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sessionId:session.id,code,teamName,captainMobile})}).then(x=>x.json()).catch(()=>({ok:false,error:"Network error. Try again."}));
+    btn.disabled=false;
+    if(!r.ok){err.textContent=r.error||"Couldn't find that team.";return;}
+    renderAddForm(session,{code,teamName,captainMobile},r);
+  };
+}
+function renderAddForm(session,who,team){
+  const m=document.getElementById("modal");
+  const price=team.price_per_head;
+  m.innerHTML=`
+    <div class="mono">Captains only</div>
+    <h2>${esc(team.team_name)}</h2>
+    <div class="mt">${fmtDate(session.date)} · ${session.start_time}–${session.end_time} · $${price}/head</div>
+    <div class="have">Already in (${team.players.length}/${team.max_players}): <b>${team.players.map(esc).join(", ")||"—"}</b></div>
+    ${team.can_add<1?`<p class="note">${team.players.length>=team.max_players?`Your team is at the ${team.max_players}-player limit.`:"The run has no spots left."}</p><button class="cancel" id="bk-cancel">Close</button>`:`
+    <label class="player-label">New players (up to ${team.can_add})</label>
+    <div class="player-list" id="player-list"><input type="text" placeholder="New player name" class="player-input"></div>
+    ${team.can_add>1?`<button class="add-player" id="add-player">+ Another player</button>`:""}
+    <label class="agree-row"><input type="checkbox" id="bk-agree"><span>The new players agree to the <a href="/terms.html" target="_blank">Terms &amp; Conditions and Waiver of Liability</a>.</span></label>
+    <div class="amount-note" id="amt-note"></div>
+    <div class="err" id="bk-err"></div>
+    <button class="confirm" id="bk-submit">Pay &amp; Add Players</button>
+    <button class="cancel" id="bk-cancel">Cancel</button>`}`;
+  document.getElementById("bk-cancel").onclick=closeModal;
+  if(team.can_add<1)return;
+  const list=document.getElementById("player-list");
+  const upd=()=>{const n=[...list.querySelectorAll(".player-input")].filter(i=>i.value.trim()).length;
+    document.getElementById("amt-note").innerHTML=`Total <b>$${(n*price).toFixed(2)}</b>`;};
+  const more=document.getElementById("add-player");
+  if(more) more.onclick=()=>{
+    if(list.children.length>=team.can_add)return;
+    const inp=document.createElement("input"); inp.type="text"; inp.className="player-input"; inp.placeholder="New player name"; inp.oninput=upd;
+    list.appendChild(inp); inp.focus();
+    if(list.children.length>=team.can_add) more.hidden=true;
+  };
+  list.querySelector("input").oninput=upd; upd();
+  document.getElementById("bk-submit").onclick=async()=>{
+    const players=[...list.querySelectorAll(".player-input")].map(i=>i.value.trim()).filter(Boolean);
+    const err=document.getElementById("bk-err");
+    if(!players.length){err.textContent="Add at least one new player.";return;}
+    if(!document.getElementById("bk-agree").checked){err.textContent="Please tick the box to agree to the Terms & Conditions.";return;}
+    m.querySelectorAll("button").forEach(b=>b.disabled=true); err.textContent="";
+    try{
+      const r=await fetch("/api/create-checkout",{method:"POST",headers:{"content-type":"application/json"},
+        body:JSON.stringify({sessionId:session.id,bookingType:"addplayers",code:who.code,teamName:who.teamName,captainMobile:who.captainMobile,players,agreed:true})}).then(x=>x.json());
+      if(r.ok&&r.url){window.location.href=r.url;return;}
+      err.textContent=r.error||"Couldn't start checkout.";
+    }catch(e){err.textContent="Network error. Try again.";}
+    m.querySelectorAll("button").forEach(b=>b.disabled=false);
+  };
+}
+
+function minPlayers(session){ return 3; }
+// Opens Apple Maps on iPhone/iPad/Mac, Google Maps everywhere else.
+function mapsUrl(r,forceGoogle){
+  const hasLL=r.location_lat!=null&&r.location_lon!=null;
+  const apple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&!forceGoogle;
+  if(apple) return `https://maps.apple.com/?q=${encodeURIComponent(r.location)}${hasLL?`&ll=${r.location_lat},${r.location_lon}`:''}`;
+  return `https://www.google.com/maps/search/?api=1&query=${hasLL?`${r.location_lat},${r.location_lon}`:encodeURIComponent(r.location)}`;
+}
+async function submitTeam(session,code){
+  const teamName=document.getElementById("tm-name").value.trim();
+  const captainName=document.getElementById("tm-cname").value.trim();
+  const captainMobile=document.getElementById("tm-cmobile").value.trim();
+  const players=[...document.querySelectorAll(".player-input")].map(i=>i.value.trim()).filter(Boolean);
+  const agreed=document.getElementById("bk-agree").checked;
+  const mediaConsent=document.getElementById("bk-media").checked;
+  const err=document.getElementById("bk-err");
+  if(!teamName||!captainName||!captainMobile){err.textContent="Please fill in the team name and captain details.";return;}
+  const min=minPlayers(session);
+  if(players.length<min){err.textContent=min>1?`Teams need at least ${min} players. Free agents fill you up to five.`:"Add at least one player.";return;}
+  if(!agreed){err.textContent="Please tick the box to agree to the Terms & Conditions.";return;}
+  await goToCheckout(err,{sessionId:session.id,bookingType:"team",teamName,captainName,captainMobile,players,code,agreed,mediaConsent},players.length);
+}
+async function submitAgent(session,code){
+  const agentName=document.getElementById("ag-name").value.trim();
+  const agentMobile=document.getElementById("ag-mobile").value.trim();
+  const agreed=document.getElementById("bk-agree").checked;
+  const mediaConsent=document.getElementById("bk-media").checked;
+  const err=document.getElementById("bk-err");
+  const agentPosition=document.getElementById("ag-pos").value;
+  if(!agentName||!agentMobile){err.textContent="Please enter your name and mobile.";return;}
+  if(!agentPosition){err.textContent="Pick your position.";return;}
+  if(!agreed){err.textContent="Please tick the box to agree to the Terms & Conditions.";return;}
+  await goToCheckout(err,{sessionId:session.id,bookingType:"agent",agentName,agentMobile,agentPosition,code,agreed,mediaConsent},1);
+}
+async function goToCheckout(errEl,payload,headCount){
+  const m=document.getElementById("modal");
+  m.querySelectorAll("button").forEach(b=>b.disabled=true);
+  errEl.textContent="";
+  try{
+    const avail=await fetch(API+"?action=check-availability",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sessionId:payload.sessionId,playerCount:headCount,bookingType:payload.bookingType})}).then(r=>r.json());
+    if(!avail.ok||!avail.available){
+      errEl.textContent=avail.closed?"Sign-ups just closed for this run.":avail.teams_full?"All the team spots are taken. You can still join as a free agent.":"Not enough spots left for this booking. Please refresh and try again.";
+      m.querySelectorAll("button").forEach(b=>b.disabled=false);
+      return;
+    }
+    const r=await fetch("/api/create-checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)}).then(x=>x.json());
+    if(r.ok&&r.url){ window.location.href=r.url; }
+    else{ errEl.textContent=r.error||"Couldn't start checkout.";m.querySelectorAll("button").forEach(b=>b.disabled=false); }
+  }catch(e){
+    errEl.textContent="Network error. Try again.";
+    m.querySelectorAll("button").forEach(b=>b.disabled=false);
+  }
+}
+
+
+// Back from Stripe: show the confirmation and the address.
+(async function(){
+  const q=new URLSearchParams(location.search);
+  if(q.get("paid")==="0"){ showNotice("Payment cancelled","Nothing was charged. You're not in the run yet."); history.replaceState(null,"","/open-runs"); return; }
+  const cs=q.get("cs"); if(q.get("paid")!=="1"||!cs)return;
+  showNotice("Confirming…","Hang tight.");
+  for(let i=0;i<5;i++){
+    const r=await fetch("/api/create-checkout?cs="+encodeURIComponent(cs)).then(x=>x.json()).catch(()=>({}));
+    if(!r.ok&&/refunded/.test(r.error||"")){showNotice("Run's full",r.error);history.replaceState(null,"","/open-runs");return;}
+    if(r.ok){
+      if(r.bookingType==="addplayers"){
+        showNotice("Players added",`${r.added} added to ${r.name} · ${fmtDate(r.date)} · ${r.start_time}–${r.end_time}`,
+          r.location?`<div class="mono" style="margin-top:18px">Address</div><a class="addr" href="${esc(mapsUrl(r))}" target="_blank" rel="noopener">${esc(r.location)}<span>Tap for directions →</span></a>`:"");
+        load(false); return;
+      }
+      showNotice(r.name?`${r.name} is in`:"You're in",
+        `${fmtDate(r.date)} · ${r.start_time}–${r.end_time}`,
+        r.location?`<div class="mono" style="margin-top:18px">Address</div><a class="addr" href="${esc(mapsUrl(r))}" target="_blank" rel="noopener">${esc(r.location)}<span>Tap for directions →</span></a>${r.bookingType==="agent"?`<p class="note" style="margin-top:10px">Your team goes up on this page before the run.</p>`:""}<button class="confirm" id="nt-share" style="margin-top:14px;background:transparent;color:var(--bone);border:1px solid var(--hair-2)">${r.bookingType==="agent"?"Share the details":"Send to your team"}</button>`:`<p class="note" style="margin-top:14px">The address will be sent to you before the run.</p>`);
+      const sh=document.getElementById("nt-share");
+      if(sh){
+        const msg=`THE DAILY BREAD · Open Run\n${fmtDate(r.date)} · ${r.start_time}–${r.end_time}\n${r.location}\n${mapsUrl(r,true)}\nWe're locked in.`;
+        sh.onclick=async()=>{
+          try{ if(navigator.share){ await navigator.share({text:msg}); return; } }catch(e){ if(e&&e.name==="AbortError")return; }
+          try{ await navigator.clipboard.writeText(msg); sh.textContent="Copied. Paste it in your team chat"; }
+          catch(e){ sh.textContent="Screenshot this screen instead"; }
+        };
+      }
+      load(false); return;
+    }
+    await new Promise(res=>setTimeout(res,1500));
+  }
+  showNotice("Payment received","We couldn't load your confirmation just now. Refresh this page in a minute.");
+})();
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function showNotice(title,line,extra=""){
+  const m=document.getElementById("modal");
+  m.className="modal";
+  m.innerHTML=`<div class="mono">Open Run</div><h2>${esc(title)}</h2><div class="mt">${esc(line)}</div>${extra}<button class="confirm" id="nt-ok" style="margin-top:20px">Done</button>`;
+  document.getElementById("overlay").classList.add("show");
+  document.getElementById("nt-ok").onclick=closeModal;
+}
+
+load(true);
+setInterval(()=>{ if(!document.hidden) load(false); },15000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) load(false); });
+document.getElementById("overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") closeModal(); });
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",function(){
+  navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister();});}).catch(function(){});
+});}
+// Prize pot shimmer: one light streak crossing the $ and the number together
+(()=>{
+  const base="linear-gradient(180deg,#FFB870 0%,#FF7B1C 45%,#EE5F0A 100%)";
+  const pot=document.getElementById("pot"),els=[pot.querySelector(".cur"),document.getElementById("pot-num")];
+  const slow=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sweep=slow?2200:1300,every=slow?6000:3600;let t0=null,on=false;
+  const paint=t=>{
+    if(t0===null)t0=t-every+700;
+    const k=((t-t0)%every)/sweep;
+    if(k<1){
+      const e=k*k*(3-2*k),L=els[0].offsetLeft,R=els[1].offsetLeft+els[1].offsetWidth,h=els[1].offsetHeight,b=Math.max(26,h*.34);
+      const x=L-b-h*.3+(R-L+2*b+h*.6)*e;
+      els.forEach(n=>{
+        // the 105deg gradient line runs through the middle of each box
+        const w=n.offsetWidth,H=n.offsetHeight,len=w*.966+H*.259,c=(x-n.offsetLeft-w/2)*.966+len/2,p=d=>(c+d*b).toFixed(1)+"px";
+        n.style.backgroundImage="linear-gradient(105deg,rgba(255,246,230,0) "+p(-1)+",rgba(255,240,214,.6) "+p(-.4)+",#FFFDF8 "+p(0)+",rgba(255,240,214,.6) "+p(.4)+",rgba(255,246,230,0) "+p(1)+"),"+base});
+      on=true;
+    }else if(on){els.forEach(n=>n.style.backgroundImage=base);on=false}
+    requestAnimationFrame(paint)};
+  requestAnimationFrame(paint);
+})();
+</script>
+</body>
+</html>

@@ -69,6 +69,24 @@
   .del-session{color:var(--orange);cursor:pointer;text-decoration:underline;font-size:12px;}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:#1c1c1c;border:1px solid var(--line);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;z-index:200;}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .session-card.openrun{background:linear-gradient(160deg,#2A0710,#1C040B);border-color:rgba(255,123,28,.35);}
+  .openrun .sc-tier.open{background:rgba(255,123,28,.15);color:#FF7B1C;}
+  .tb{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);}
+  .tb h4{font-family:'Anton';font-weight:400;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#FF7B1C;margin:0 0 4px;}
+  .tb .hint{color:var(--grey);font-size:12px;line-height:1.5;margin-bottom:10px;}
+  .solo{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px;}
+  .solo small{color:var(--grey);display:block;margin-top:2px;}
+  .tb select{background:var(--black);border:1px solid var(--line);color:#fff;padding:8px;border-radius:6px;font-size:13px;max-width:100%;}
+  .tb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px;}
+  .tb-team{background:var(--black);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;min-width:0;}
+  .tb-team .tn{font-family:'Anton';font-size:16px;text-transform:uppercase;}
+  .tb-team .tm{color:var(--grey);font-size:11.5px;margin:3px 0 8px;}
+  .tb-team .pl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;}
+  .tb-team .pl select{padding:5px;font-size:12px;width:96px;flex:0 0 auto;}
+  .tb-name{display:flex;gap:6px;}
+  .tb-name select{flex:1;min-width:0;font-weight:800;}
+  .tb-warn{color:#FF7B1C;font-size:12.5px;margin-top:10px;}
+  @media (max-width:560px){.session-card{overflow-x:auto;}}
   #moveov{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:300;padding:20px;}
   .move-box{background:#141414;border:1px solid var(--line);border-radius:12px;padding:20px;max-width:380px;width:100%;}
   .move-box select{width:100%;background:var(--black);border:1px solid var(--line);color:#fff;padding:10px;border-radius:6px;margin:12px 0;}
@@ -88,9 +106,14 @@
 
     <div class="create-panel">
       <h3>Site Switches</h3>
-      <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">Code Black is always live. Turn these on when you want them on the public site.</div>
-      <label class="pot-toggle" style="margin-bottom:10px;"><input type="checkbox" id="sw-open"> Open runs ($12/head) visible and bookable</label>
-      <label class="pot-toggle"><input type="checkbox" id="sw-agents"> Free agents can sign up on their own</label>
+      <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">Code Black is always live. Open runs have their own page and their own link.</div>
+      <label class="pot-toggle" style="margin-bottom:10px;"><input type="checkbox" id="sw-open"> Open run page shows runs and takes bookings (for anyone with the link)</label>
+      <label class="pot-toggle" style="margin-bottom:10px;"><input type="checkbox" id="sw-tab"> Show the Open Runs tab on the site (turn on when you announce it)</label>
+      <label class="pot-toggle"><input type="checkbox" id="sw-agents"> Code Black: free agents can sign up on their own</label>
+      <div class="bar" style="margin-top:14px;">
+        <button class="util" data-copy="/">Copy Code Black link</button>
+        <button class="util" data-copy="/open-runs">Copy Open Run link</button>
+      </div>
     </div>
 
     <div class="create-panel">
@@ -106,6 +129,7 @@
       <div class="cp-grid">
         <div><label>Team name</label><input id="wc-name" type="text" placeholder="e.g. West"></div>
         <div><label>Date of the run</label><input id="wc-date" type="date"></div>
+        <div><label>Which wall</label><select id="wc-tier"><option value="blackcode">Code Black</option><option value="open">Open Run</option></select></div>
       </div>
       <div class="cp-actions"><button class="util" id="wc-add">Add to the wall</button></div>
       <div id="wc-list" style="margin-top:12px;"></div>
@@ -117,19 +141,20 @@
         <div><label>Tier</label>
           <select id="cp-tier">
             <option value="blackcode" selected>Code Black — $20/head</option>
-            <option value="open">Open Scrimmage — $12/head</option>
+            <option value="open">Open Run — $20/head</option>
           </select>
         </div>
-        <div><label>Access Code (Code Black only)</label><input id="cp-code" type="text" placeholder="e.g. BLACKOUT26"></div>
+        <div id="cp-code-f"><label>Access Code</label><input id="cp-code" type="text" placeholder="e.g. BLACKOUT26"></div>
         <div><label>Date</label><input id="cp-date" type="date"></div>
         <div><label>Start Time</label><select id="cp-start"></select></div>
         <div><label>End Time</label><select id="cp-end"></select></div>
         <div><label>Location</label><div class="places"><input id="cp-loc" type="text" autocomplete="off" placeholder="Start typing a venue or address"></div><div class="places-pin" id="cp-loc-pin"></div></div>
         <div><label>Court Hire ($)</label><input id="cp-hire" type="number" min="0" step="0.01" value="0" placeholder="Enter once teams are confirmed"></div>
-        <div><label>Admin Fee ($, flat)</label><input id="cp-fee" type="number" min="0" step="0.01" value="60"></div>
+        <div id="cp-fee-f"><label>Admin Fee ($, flat)</label><input id="cp-fee" type="number" min="0" step="0.01" value="60"></div>
         <div><label>Max Teams</label><input id="cp-maxteams" type="number" min="1" value="5"></div>
         <div><label>Max Players Per Team</label><input id="cp-maxplayers" type="number" min="1" value="7"></div>
       </div>
+      <label class="pot-toggle" id="cp-door-f" style="margin-top:12px;display:none;"><input type="checkbox" id="cp-door"> Players pay venue entry at the door, so no court hire comes out of the pot</label>
       <label class="pot-toggle" style="margin-top:12px;"><input type="checkbox" id="cp-hidden"> Hide from the main page for now (you can show it later)</label>
       <div class="cp-actions"><button class="util" id="cp-create">Create Session</button></div>
     </div>
@@ -138,7 +163,6 @@
 
     <div class="bar">
       <button class="util" id="refresh">Refresh</button>
-      <button class="util" id="copylink">Copy Customer Link</button>
     </div>
   </div>
 </div>
@@ -146,7 +170,7 @@
 
 <script>
 const API="/api/runs";
-let KEY="", SESSIONS=[], CHAMPS=[];
+let KEY="", SESSIONS=[], CHAMPS=[], NAMES=[];
 
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("show");clearTimeout(window._t);window._t=setTimeout(()=>el.classList.remove("show"),1400);}
 async function api(action,body){
@@ -163,12 +187,14 @@ async function load(){
   const r=await fetch(url,{headers:{"x-admin-key":KEY}}).then(x=>x.json());
   SESSIONS=r.sessions||[];
   CHAMPS=r.champions||[];
+  NAMES=r.names||[];
   applySettings(r.settings);
   render();
 }
 function applySettings(s){
   s=s||{};
   document.getElementById("sw-open").checked=!!s.open_enabled;
+  document.getElementById("sw-tab").checked=!!s.open_tab;
   document.getElementById("sw-agents").checked=!!s.free_agents_enabled;
 }
 async function saveSettings(patch){
@@ -176,6 +202,7 @@ async function saveSettings(patch){
   if(r.ok){applySettings(r.settings);toast("Saved");}else toast(r.error||"Couldn't save");
 }
 document.getElementById("sw-open").onchange=e=>saveSettings({open_enabled:e.target.checked});
+document.getElementById("sw-tab").onchange=e=>saveSettings({open_tab:e.target.checked});
 document.getElementById("sw-agents").onchange=e=>saveSettings({free_agents_enabled:e.target.checked});
 
 // ---- Hero videos ----
@@ -228,6 +255,7 @@ document.getElementById("enter").onclick=async()=>{
     if(!r.ok){err.textContent=r.error&&r.error!=="unauthorized"?r.error:"Wrong admin key.";return;}
     SESSIONS=r.sessions||[];
     CHAMPS=r.champions||[];
+    NAMES=r.names||[];
     applySettings(r.settings);
     document.getElementById("gate").style.display="none";
     document.getElementById("app").style.display="block";
@@ -238,6 +266,12 @@ document.getElementById("enter").onclick=async()=>{
 
 function fmtDate(s){if(!s)return"";const d=new Date(s+"T00:00:00");return d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"});}
 
+document.getElementById("cp-tier").onchange=e=>{
+  const open=e.target.value==="open";
+  document.getElementById("cp-code-f").style.display=open?"none":"";
+  document.getElementById("cp-fee-f").style.display=open?"none":"";
+  document.getElementById("cp-door-f").style.display=open?"":"none";
+};
 document.getElementById("cp-create").onclick=async()=>{
   const tier=document.getElementById("cp-tier").value;
   const code=document.getElementById("cp-code").value.trim();
@@ -255,7 +289,7 @@ document.getElementById("cp-create").onclick=async()=>{
   if(!date||!start_time||!end_time){alert("Please fill in date and times.");return;}
   if(tier==="blackcode"&&!code){alert("Code Black sessions need an access code.");return;}
   if(timeToMin(end_time)<=timeToMin(start_time)&&timeToMin(end_time)>360){alert("The end time needs to be after the start time.");return;}
-  const r=await api("admin-create-session",{tier,code,date,start_time,end_time,location,location_lat,location_lon,hidden,court_hire,admin_fee,max_teams,max_players_per_team});
+  const r=await api("admin-create-session",{tier,code,date,start_time,end_time,location,location_lat,location_lon,hidden,court_hire,admin_fee,max_teams,max_players_per_team,door_entry:document.getElementById("cp-door").checked});
   if(r.ok){toast("Session created");load();}
   else alert(r.error||"Couldn't create session.");
 };
@@ -263,6 +297,12 @@ document.getElementById("cp-create").onclick=async()=>{
 function crownRow(s){
   const c=CHAMPS.find(x=>x.session_id===s.id);
   if(c) return `<div class="pot-line" style="margin-top:10px;">Took the bread: <b style="color:#E8C27A">${escA(c.team_name)}</b> <button class="util small" data-uncrown="${c.id}" style="margin-left:8px;">Remove</button></div>`;
+  if(s.tier!=="blackcode"){
+    if(!s.lineup.released) return "";
+    return `<div class="sc-field" style="margin-top:10px;">Took the bread:
+      <select data-crownpick="${s.id}" style="background:var(--black);border:1px solid var(--line);color:#fff;padding:6px 8px;border-radius:5px;"><option value="">Pick the winners…</option>${s.lineup.teams.map(t=>`<option value="${t.key}">${escA(t.name)}</option>`).join("")}</select>
+      <button class="util small" data-crown="${s.id}">Put them on the wall</button></div>`;
+  }
   if(!s.teams.length) return "";
   return `<div class="sc-field" style="margin-top:10px;">Took the bread:
     <select data-crownpick="${s.id}" style="background:var(--black);border:1px solid var(--line);color:#fff;padding:6px 8px;border-radius:5px;"><option value="">Pick the winners…</option>${s.teams.map(t=>`<option value="${t.id}">${escA(t.name)}</option>`).join("")}</select>
@@ -282,7 +322,7 @@ async function uncrown(id){
 function renderChamps(){
   const box=document.getElementById("wc-list");
   box.innerHTML=CHAMPS.length?CHAMPS.map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px;">
-      <span><b style="color:#E8C27A">${escA(c.team_name)}</b> took the bread · ${fmtDate(c.date)}</span>
+      <span><b style="color:#E8C27A">${escA(c.team_name)}</b> took the bread · ${fmtDate(c.date)} · ${c.tier==="open"?"Open Run":"Code Black"}</span>
       <button class="util small" data-uncrown="${c.id}">Remove</button></div>`).join("")
     :'<div style="color:var(--grey);font-size:12px;">No winners yet. The wall stays hidden on the site until you add one.</div>';
   box.querySelectorAll("[data-uncrown]").forEach(b=>b.onclick=()=>uncrown(+b.dataset.uncrown));
@@ -290,8 +330,45 @@ function renderChamps(){
 document.getElementById("wc-add").onclick=()=>{
   const team_name=document.getElementById("wc-name").value.trim(), date=document.getElementById("wc-date").value;
   if(!team_name||!date){toast("Add the team name and the date");return;}
-  crown({team_name,date}).then(()=>{document.getElementById("wc-name").value="";});
+  crown({team_name,date,tier:document.getElementById("wc-tier").value}).then(()=>{document.getElementById("wc-name").value="";});
 };
+
+// ---- Open run: rate solos, build balanced teams, tweak, announce ----
+function teamBuilder(s){
+  const L=s.lineup, solos=s.free_agents.filter(a=>a.payment_status==="paid"), byId=new Map(solos.map(a=>[a.id,a]));
+  if(!s.players_count) return `<div class="tb"><h4>Teams</h4><div class="hint">Solo players and the team builder show up here once people sign up.</div></div>`;
+  const opts=cur=>`<option value="">No team</option>`+L.teams.map(t=>`<option value="${t.key}" ${t.key===cur?"selected":""}>${escA(t.name)}</option>`).join("");
+  const rate=a=>`<select data-rate="${a.id}" data-sid="${s.id}" aria-label="Rating for ${escA(a.name)}"><option value="">Rate</option>${[1,2,3,4,5].map(n=>`<option ${a.rating===n?"selected":""}>${n}</option>`).join("")}</select>`;
+  const unrated=solos.filter(a=>!a.rating).length;
+  const teamCard=t=>{
+    const mine=t.solo_ids.map(id=>byId.get(id)).filter(Boolean), n=t.booked.length+mine.length;
+    const avg=mine.length?(mine.reduce((x,a)=>x+(a.rating||3),0)/mine.length).toFixed(1):null;
+    const others=new Set(L.teams.filter(x=>x!==t).map(x=>x.name));
+    return `<div class="tb-team">
+      ${t.pool?`<div class="tb-name"><select data-tname="${t.key}" data-sid="${s.id}" aria-label="Team name">${[...new Set([t.name,...NAMES])].filter(x=>!others.has(x)).map(x=>`<option ${x===t.name?"selected":""}>${escA(x)}</option>`).join("")}</select><button class="util small" data-newname="${t.key}" data-sid="${s.id}">New name</button></div>`:`<div class="tn">${escA(t.name)}</div>`}
+      <div class="tm">${n} player${n===1?"":"s"}${avg?` · solo rating ${avg}`:""}${n<5?" · short":""}</div>
+      ${t.booked.map(p=>`<div class="pl"><span>${escA(p)}</span></div>`).join("")}
+      ${mine.map(a=>`<div class="pl"><span>${escA(a.name)} <span style="color:var(--grey)">${escA(a.position)}${a.rating?" · "+a.rating:""}</span></span><select data-moveto="${a.id}" data-sid="${s.id}" aria-label="Move ${escA(a.name)}">${opts(t.key)}</select></div>`).join("")}
+    </div>`;};
+  const loose=L.unplaced_ids.map(id=>byId.get(id)).filter(Boolean);
+  return `<div class="tb"><h4>Solo players (${solos.length})</h4>
+    <div class="hint">Rate 1 (new) to 5 (gun). Only you see this.${unrated?` ${unrated} not rated yet, counted as a 3.`:""}</div>
+    ${solos.map(a=>`<div class="solo"><span>${escA(a.name)}<small>${escA(a.position||"No position")} · ${escA(a.mobile)}</small></span>${rate(a)}<button class="delbtn" data-rmsolo="${a.id}" data-sid="${s.id}">Remove</button></div>`).join("")||'<div class="hint">No solos yet.</div>'}
+    <h4 style="margin-top:18px;">Teams</h4>
+    <div class="hint">${L.released?"These teams are up on the open run page.":s.signups_open?"Sign-ups are still open. They close 6 PM the day before, or close them early above.":"Sign-ups are closed. Build the teams, tweak them, then announce."}</div>
+    ${L.built?`<div class="tb-grid">${L.teams.map(teamCard).join("")}</div>${loose.length?`<div class="tb-warn">No team yet:</div>${loose.map(a=>`<div class="solo"><span>${escA(a.name)}<small>${escA(a.position)}</small></span><select data-moveto="${a.id}" data-sid="${s.id}" aria-label="Place ${escA(a.name)}">${opts("")}</select></div>`).join("")}`:""}`:""}
+    <div class="bar" style="margin-top:12px;">
+      ${L.released?`<button class="util" data-release="0" data-sid="${s.id}">Take teams down</button>`
+        :`<button class="util" data-build="${s.id}">${L.built?"Reshuffle":"Build teams"}</button>${L.built?`<button class="util" data-release="1" data-sid="${s.id}" style="background:#FF7B1C;color:#1C040B;">Announce teams on the site</button>`:""}`}
+    </div></div>`;
+}
+async function openAct(action,body,done){
+  const r=await api("admin-open-"+action,body);
+  if(r.ok){const i=SESSIONS.findIndex(x=>x.id===r.session.id);if(i>-1)SESSIONS[i]=r.session;toast(done||"Saved");}
+  else toast(r.error||"Couldn't save");
+  render();
+}
+let _rmArmed=null;
 
 function render(){
   renderChamps();
@@ -309,7 +386,7 @@ function render(){
         <td><button class="movebtn" data-move="${t.id}" data-sid="${s.id}" data-mname="${escA(t.name)}">Move</button><button class="delbtn" data-del="${t.id}" data-sid="${s.id}">Delete</button></td>
       </tr>`).join("");
     const agentRows=(s.free_agents||[]).map(a=>`<tr>
-        <td>(unassigned free agent)</td>
+        <td>${bc?'(unassigned free agent)':'(solo)'}</td>
         <td>${escA(a.name)}</td>
         <td>${escA(a.mobile)}</td>
         <td>1</td>
@@ -318,26 +395,29 @@ function render(){
         <td>—</td>
       </tr>`).join("");
     const rows=teamRows+agentRows;
-    return `<div class="session-card ${bc?'blackcode':''} ${s.hidden?'is-hidden':''}">
+    return `<div class="session-card ${bc?'blackcode':'openrun'} ${s.hidden?'is-hidden':''}">
       <div class="sc-head">
         <div>
           <div class="sc-title">${fmtDate(s.date)} · ${s.start_time}–${s.end_time}${s.hidden?'<span class="hidden-badge">HIDDEN</span>':''}</div>
           <div class="sc-meta">${s.players_count}/${s.capacity} players · ${s.teams_count} team${s.teams_count===1?'':'s'}${bc?' · code: '+escA(s.code):''}</div>
         </div>
-        <div class="sc-tier ${bc?'blackcode':'open'}">${bc?'CODE BLACK':'OPEN'}</div>
+        <div class="sc-tier ${bc?'blackcode':'open'}">${bc?'CODE BLACK':'OPEN RUN'}</div>
       </div>
       <div class="sc-row">
         <div class="sc-field">Location <span class="places"><input class="wide" data-loc="${s.id}" autocomplete="off" value="${escA(s.location||'')}"></span>${s.location_lat!=null?'<span title="Pinned on the map" style="color:var(--green)">📍</span>':''}</div>
         <div class="sc-field">Court Hire $<input data-hire="${s.id}" value="${s.court_hire}"></div>
-        <div class="sc-field">Admin Fee $<input data-fee="${s.id}" value="${s.admin_fee}"></div>
+        ${bc?`<div class="sc-field">Admin Fee $<input data-fee="${s.id}" value="${s.admin_fee}"></div>`:`<div class="sc-field">Your cut per player $<input data-cut="${s.id}" value="${s.per_player_cut}"></div><div class="sc-field">Refs $<input data-refs="${s.id}" value="${s.ref_cost}"></div>`}
         <div class="sc-field">Max Teams <input data-maxteams="${s.id}" value="${s.max_teams}"></div>
         <div class="sc-field">Per Team <input data-maxplayers="${s.id}" value="${s.max_players_per_team}"></div>
       </div>
       ${crownRow(s)}
-      <label class="pot-toggle" style="margin-top:10px;"><input type="checkbox" data-show="${s.id}" ${s.hidden?'':'checked'}> Show this run on the main page</label>
-      ${bc?`<div class="pot-line">Pot on the site: <b>$${Number(s.collected).toFixed(2)}</b> (collected so far, excludes fees)</div>
-      <div class="pot-line" style="margin-top:4px;">Winners get about: <b>$${Number(s.pot).toFixed(2)}</b> (after $${s.court_hire_used} court${Number(s.court_hire)>0?'':' (est. $67/hr)'} − $${s.admin_fee} admin)</div>
-      <label class="pot-toggle" style="margin-top:8px;"><input type="checkbox" data-potvis="${s.id}" ${s.pot_visible?'checked':''}> Show live pot on the landing page</label>`:''}
+      <label class="pot-toggle" style="margin-top:10px;"><input type="checkbox" data-show="${s.id}" ${s.hidden?'':'checked'}> Show this run on the ${bc?'main':'open run'} page</label>
+      ${bc?'':`<label class="pot-toggle" style="margin-top:8px;"><input type="checkbox" data-door="${s.id}" ${s.door_entry?'checked':''}> Players pay venue entry at the door (no court hire out of the pot)</label>
+      <label class="pot-toggle" style="margin-top:8px;"><input type="checkbox" data-closed="${s.id}" ${s.signups_closed?'checked':''}> Close sign-ups now</label>`}
+      <div class="pot-line">Pot on the site: <b>$${Number(s.collected).toFixed(2)}</b> (collected so far, excludes fees)</div>
+      <div class="pot-line" style="margin-top:4px;">Winners get about: <b>$${Number(s.pot).toFixed(2)}</b> (after $${s.court_hire_used} court${Number(s.court_hire)>0||s.door_entry?'':bc?' (est. $67/hr)':' (est.)'} − ${bc?`$${s.admin_fee} admin`:`$${s.per_player_cut*s.players_count} your cut${s.ref_cost?` − $${s.ref_cost} refs`:''}`})</div>
+      <label class="pot-toggle" style="margin-top:8px;"><input type="checkbox" data-potvis="${s.id}" ${s.pot_visible?'checked':''}> Show live pot on the ${bc?'landing':'open run'} page</label>
+      ${bc?'':teamBuilder(s)}
       <table><thead><tr><th>Team</th><th>Captain</th><th>Mobile</th><th>Players</th><th>Paid</th><th>Status</th><th></th></tr></thead>
       <tbody>${rows||'<tr><td colspan="7" class="empty-row">No teams or players yet</td></tr>'}</tbody></table>
       <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
@@ -355,12 +435,27 @@ function render(){
   cont.querySelectorAll("[data-crown]").forEach(b=>b.onclick=()=>{
     const sel=cont.querySelector(`[data-crownpick="${b.dataset.crown}"]`);
     if(!sel.value){toast("Pick the winning team first");return;}
-    crown({sessionId:+b.dataset.crown,teamId:+sel.value});
+    crown(/^[tp]/.test(sel.value)?{sessionId:+b.dataset.crown,lineupKey:sel.value}:{sessionId:+b.dataset.crown,teamId:+sel.value});
   });
   cont.querySelectorAll("[data-uncrown]").forEach(b=>b.onclick=()=>uncrown(+b.dataset.uncrown));
   cont.querySelectorAll("[data-show]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.show,{hidden:!e.target.checked}));
   cont.querySelectorAll("[data-hire]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.hire,{court_hire:+e.target.value||0}));
   cont.querySelectorAll("[data-fee]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.fee,{admin_fee:+e.target.value||0}));
+  const on=(sel,ev,fn)=>cont.querySelectorAll(sel).forEach(el=>el[ev]=()=>fn(el));
+  on("[data-cut]","onchange",i=>saveSession(i.dataset.cut,{per_player_cut:+i.value||0}));
+  on("[data-refs]","onchange",i=>saveSession(i.dataset.refs,{ref_cost:+i.value||0}));
+  on("[data-door]","onchange",i=>saveSession(i.dataset.door,{door_entry:i.checked}));
+  on("[data-closed]","onchange",i=>saveSession(i.dataset.closed,{signups_closed:i.checked}));
+  on("[data-rate]","onchange",i=>openAct("rate",{id:+i.dataset.sid,agentId:+i.dataset.rate,rating:+i.value}));
+  on("[data-moveto]","onchange",i=>openAct("move",{id:+i.dataset.sid,agentId:+i.dataset.moveto,to:i.value},"Moved"));
+  on("[data-tname]","onchange",i=>openAct("name",{id:+i.dataset.sid,key:i.dataset.tname,name:i.value}));
+  on("[data-newname]","onclick",b=>openAct("name",{id:+b.dataset.sid,key:b.dataset.newname},"New name"));
+  on("[data-build]","onclick",b=>openAct("build",{id:+b.dataset.build},"Teams built"));
+  on("[data-release]","onclick",b=>openAct("release",{id:+b.dataset.sid,released:b.dataset.release==="1"},b.dataset.release==="1"?"Teams are up":"Teams taken down"));
+  on("[data-rmsolo]","onclick",b=>{
+    if(!_rmArmed||_rmArmed.id!==b.dataset.rmsolo||Date.now()-_rmArmed.at>4000){_rmArmed={id:b.dataset.rmsolo,at:Date.now()};toast("Tap remove again. Refund them in Stripe yourself");return;}
+    _rmArmed=null;openAct("remove-solo",{id:+b.dataset.sid,agentId:+b.dataset.rmsolo},"Removed");
+  });
   cont.querySelectorAll("[data-maxteams]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.maxteams,{max_teams:+e.target.value||5}));
   cont.querySelectorAll("[data-maxplayers]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.maxplayers,{max_players_per_team:+e.target.value||7}));
   cont.querySelectorAll("[data-potvis]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.potvis,{pot_visible:e.target.checked}));
@@ -388,7 +483,7 @@ function render(){
   cont.querySelectorAll("[data-exportcsv]").forEach(b=>b.onclick=async()=>{
     const r=await api("admin-export-csv",{id:+b.dataset.exportcsv});
     if(!r.ok){toast(r.error||"Couldn't export.");return;}
-    const cols=["team","player","captain","mobile","payment_status","amount_paid"];
+    const cols=["team","player","position","captain","mobile","payment_status","amount_paid"];
     const esc=v=>{const s=(v===undefined||v===null)?"":String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
     const csv=[cols.join(",")].concat(r.rows.map(row=>cols.map(c=>esc(row[c])).join(","))).join("\n");
     const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
@@ -498,7 +593,7 @@ function openMove(teamId,fromSessionId,name){
 }
 
 document.getElementById("refresh").onclick=load;
-document.getElementById("copylink").onclick=()=>{const url=location.origin+"/";navigator.clipboard.writeText(url).then(()=>toast("Customer link copied"));};
+document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>navigator.clipboard.writeText(location.origin+b.dataset.copy).then(()=>toast("Link copied"),()=>toast(location.origin+b.dataset.copy)));
 </script>
 </body>
 </html>

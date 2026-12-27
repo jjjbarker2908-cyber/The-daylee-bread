@@ -27,3 +27,13 @@
   from = "/api/stripe-webhook"
   to = "/.netlify/functions/stripe-webhook"
   status = 200
+
+[[redirects]]
+  from = "/open-runs"
+  to = "/open-runs.html"
+  status = 200
+
+[[redirects]]
+  from = "/openruns"
+  to = "/open-runs"
+  status = 301

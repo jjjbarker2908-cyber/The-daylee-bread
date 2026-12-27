@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { getStore } from "@netlify/blobs";
+import { isReleased } from "../lib/open.js";
 
 const STORE = "dailybread";
 const KEY = "runs";
@@ -17,7 +18,9 @@ function newId(data) {
 // max_players_per_team, whenever there are enough to fill one. Runs after
 // every free-agent payment confirmation. Leftover agents (fewer than a full
 // team) simply wait in the pool for the next payment to top them up.
+// Open runs skip this: Joe builds and locks those teams from admin.
 function autoGroupFreeAgents(data, session) {
+  if (session.tier !== "blackcode") return;
   const teamSize = session.max_players_per_team || 7;
   let paidAgents = (session.free_agents || []).filter((a) => a.payment_status === "paid");
   while (paidAgents.length >= teamSize) {
@@ -72,7 +75,7 @@ async function recordBooking(checkoutSession, meta) {
     if (session.teams.some((t) => t.stripe_session_id === checkoutSession.id)) return false;
     let players = [];
     try { players = JSON.parse(meta.players || "[]"); } catch {}
-    const full = session.teams.length >= (session.max_teams || 5) || capacity(session) - playerCount(session) < players.length;
+    const full = isReleased(session) || session.teams.length >= (session.max_teams || 5) || capacity(session) - playerCount(session) < players.length;
     if (full) {
       data.refunded.push(checkoutSession.id);
     } else {
@@ -102,7 +105,7 @@ async function recordBooking(checkoutSession, meta) {
     try { added = JSON.parse(meta.players || "[]"); } catch {}
     const max = session.max_players_per_team || 7;
     // Refund if the team is gone, it would go over the team limit, or the run has no room left.
-    const full = !team || !added.length ||
+    const full = isReleased(session) || !team || !added.length ||
       (team.players?.length || 0) + added.length > max ||
       capacity(session) - playerCount(session) < added.length;
     if (full) {
@@ -120,7 +123,7 @@ async function recordBooking(checkoutSession, meta) {
 
   if (meta.bookingType === "agent") {
     if ((session.free_agents || []).some((a) => a.stripe_session_id === checkoutSession.id)) return false;
-    const full = capacity(session) - playerCount(session) < 1;
+    const full = isReleased(session) || capacity(session) - playerCount(session) < 1;
     if (full) {
       data.refunded.push(checkoutSession.id);
     } else {
@@ -129,6 +132,7 @@ async function recordBooking(checkoutSession, meta) {
         id: newId(data),
         name: meta.agentName || "",
         mobile: meta.agentMobile || "",
+        position: meta.agentPosition || "",
         payment_status: "paid",
         amount_paid: amountPaid,
         agreement,

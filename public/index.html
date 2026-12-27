@@ -224,6 +224,14 @@
     .champ .took{font-size:28px;}
     .modal{max-width:480px;}
   }
+  /* Code Black / Open Runs tabs. Hidden until switched on in admin. */
+  .tabs{display:flex;gap:4px;margin:0 0 20px;padding:4px;border-radius:14px;background:var(--well);box-shadow:inset 0 2px 8px rgba(0,0,0,.8),0 0 0 1px var(--hair);}
+  .tabs[hidden]{display:none;}
+  .tabs a{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:11px;color:var(--silver);text-decoration:none;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;}
+  .tabs a[aria-current]{background:var(--ink-2);color:var(--gold);box-shadow:inset 0 0 0 1px var(--hair-2);}
+  .tabs a:focus-visible,.wall-ig:focus-visible{outline:2px solid var(--bone);outline-offset:2px;}
+  .wall-ig{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:1.5px;text-decoration:none;position:relative;z-index:1;}
+  @media (min-width:900px){.tabs{max-width:380px;margin-bottom:28px;}.champ .wall-ig{align-self:center;}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
 </style>
 </head>
@@ -236,6 +244,11 @@
     <div class="mark">The Daily Bread<span class="tier">CODE BLACK</span></div>
     <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>Invite only</div>
   </header>
+
+  <nav class="tabs" id="tabs" aria-label="Runs" hidden>
+    <a href="/" aria-current="page">Code Black</a>
+    <a href="/open-runs">Open Runs</a>
+  </nav>
 
   <main id="hero">
     <div class="mono when" id="when">Loading…</div>
@@ -263,7 +276,7 @@
     <div class="ig-row">
       <a class="ig" href="https://www.instagram.com/thecook_out" target="_blank" rel="noopener" aria-label="The Cook Out on Instagram">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>
-        THE COOK OUT
+        <span style="letter-spacing:1.5px">@thecook_out</span>
       </a>
     </div>
     </div>
@@ -303,8 +316,9 @@ async function load(first){
   try{
     const d=await fetch(API,{cache:"no-store"}).then(r=>r.json());
     SETTINGS=d.settings||{};
-    renderWall(d.champions||[]);
-    SESSIONS=(d.sessions||[]).filter(s=>s.tier==="blackcode"||SETTINGS.open_enabled)
+    document.getElementById("tabs").hidden=!SETTINGS.open_tab;
+    renderWall((d.champions||[]).filter(c=>c.tier!=="open"));
+    SESSIONS=(d.sessions||[]).filter(s=>s.tier==="blackcode")
       .sort((a,b)=>(a.date||"").localeCompare(b.date||""));
     render(first);
   }catch(e){ if(first) document.getElementById("when").textContent="Couldn't load. Refresh to try again."; }
@@ -409,7 +423,8 @@ function renderWall(list){
     <span class="rule"><i></i><b></b><i></i></span>
     <span class="name">${esc(top.team_name)}</span>
     <span class="took">took the bread</span>
-    <span class="cdate">${fmtDate(top.date)}</span>${sponsorImg(top.date)?`<span class="spon"><small aria-hidden="true">Sponsored by</small>${sponsorImg(top.date)}</span>`:""}`;
+    <span class="cdate">${fmtDate(top.date)}</span>${sponsorImg(top.date)?`<span class="spon"><small aria-hidden="true">Sponsored by</small>${sponsorImg(top.date)}</span>`:""}
+    <a class="wall-ig" href="https://www.instagram.com/thecook_out" target="_blank" rel="noopener">@thecook_out</a>`;
   const roll=document.getElementById("roll");
   roll.hidden=!rest.length;
   wall.querySelector(".wall-grid").classList.toggle("solo",!rest.length);

@@ -2,11 +2,10 @@ import Stripe from "stripe";
 import { getStore } from "@netlify/blobs";
 import { isLocked, addStrike, sameSecret, LOCKED_MSG } from "../lib/guard.js";
 import { findCaptainTeam } from "../lib/team.js";
+import { PRICE_PER_HEAD, MIN_PLAYERS, POSITIONS, signupsOpen } from "../lib/open.js";
 
 const STORE = "dailybread";
 const KEY = "runs";
-const PRICE_PER_HEAD = { open: 12, blackcode: 20 };
-const MIN_PLAYERS = { blackcode: 5, open: 1 };
 // Every Daily Bread checkout carries this tag. The webhook ignores anything
 // without it, so other sites on the same Stripe account (Building Blocks)
 // can never add bookings here.
@@ -50,8 +49,8 @@ export default async (req) => {
       // A late booking that was refunded because the run filled up.
       if ((data.refunded || []).includes(checkout.id))
         return json({ ok: false, error: meta.bookingType === "addplayers"
-          ? "Your team or the run filled up just before your payment went through, so you've been refunded in full."
-          : "This run filled up just before your payment went through, so you've been refunded in full." }, 409);
+          ? "Your team or the run filled up or closed just before your payment went through, so you've been refunded in full."
+          : "This run filled up or closed just before your payment went through, so you've been refunded in full." }, 409);
       return json({
         ok: true, tier: session.tier, date: session.date,
         start_time: session.start_time, end_time: session.end_time,
@@ -72,7 +71,7 @@ export default async (req) => {
     const {
       sessionId, bookingType, // "team" | "agent"
       teamName, captainName, captainMobile, players, // team booking
-      agentName, agentMobile, // free agent booking
+      agentName, agentMobile, agentPosition, // free agent booking
       code, // Code Black access code, required for blackcode sessions
       agreed, mediaConsent,
     } = body;
@@ -91,7 +90,10 @@ export default async (req) => {
     const settings = { open_enabled: false, free_agents_enabled: false, ...(data.settings || {}) };
     if (session.tier !== "blackcode" && !settings.open_enabled)
       return json({ ok: false, error: "This run isn't taking bookings right now." }, 403);
-    if (bookingType === "agent" && !settings.free_agents_enabled)
+    if (!signupsOpen(session))
+      return json({ ok: false, error: "Sign-ups are closed for this run." }, 403);
+    // Solo entries are always part of an open run. For Code Black they're a switch.
+    if (bookingType === "agent" && session.tier === "blackcode" && !settings.free_agents_enabled)
       return json({ ok: false, error: "Free agent entries aren't open right now." }, 403);
 
     if (session.tier === "blackcode") {
@@ -117,7 +119,7 @@ export default async (req) => {
       if (list.length > (session.max_players_per_team || 7))
         return json({ ok: false, error: `Teams can have at most ${session.max_players_per_team || 7} players.` }, 400);
       if (session.teams.length >= (session.max_teams || 5))
-        return json({ ok: false, error: "All teams are locked for this run." }, 400);
+        return json({ ok: false, error: session.tier === "blackcode" ? "All teams are locked for this run." : "All the team spots are taken. You can still join as a free agent." }, 400);
       headCount = list.length;
       description = `${teamName.trim()} — ${headCount} player${headCount === 1 ? "" : "s"}`;
       metaExtra = {
@@ -149,11 +151,16 @@ export default async (req) => {
     } else if (bookingType === "agent") {
       if (!agentName?.trim() || !agentMobile?.trim())
         return json({ ok: false, error: "Name and mobile are required." }, 400);
+      if (agentName.length > 60 || agentMobile.length > 20)
+        return json({ ok: false, error: "One of the fields is too long." }, 400);
+      if (session.tier !== "blackcode" && !POSITIONS.includes(agentPosition))
+        return json({ ok: false, error: "Pick your position." }, 400);
       headCount = 1;
       description = `Free agent — ${agentName.trim()}`;
       metaExtra = {
         bookingType: "agent",
         agentName: agentName.trim(), agentMobile: agentMobile.trim(),
+        ...(POSITIONS.includes(agentPosition) ? { agentPosition } : {}),
       };
     } else {
       return json({ ok: false, error: "Unknown booking type." }, 400);
@@ -168,6 +175,8 @@ export default async (req) => {
     // Always send people back to this site, never wherever the request claimed to come from.
     const origin = process.env.URL || `https://${req.headers.get("host")}`;
     const amount = headCount * pricePerHead;
+    const isOpen = session.tier !== "blackcode";
+    const page = isOpen ? "/open-runs" : "/";
 
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: "payment",
@@ -180,7 +189,7 @@ export default async (req) => {
             currency: "aud",
             unit_amount: Math.round(amount * 100),
             product_data: {
-              name: `The Daily Bread — ${session.tier === "blackcode" ? "Code Black" : "Open Run"} · ${session.date}`,
+              name: `THE DAILY BREAD — ${isOpen ? "Open Run" : "Code Black"} · ${session.date}`,
               description,
             },
           },
@@ -190,14 +199,17 @@ export default async (req) => {
       // payment — so there's no risk of a paid-but-unconfirmed gap.
       metadata: {
         app: APP_TAG,
+        run: isOpen ? "Open Run" : "Code Black",
         sessionId: String(sessionId),
         agreed: "1",
         mediaConsent: mediaConsent ? "1" : "0",
         ...metaExtra,
       },
       client_reference_id: `${APP_TAG}-${sessionId}`,
-      success_url: `${origin}/?paid=1&cs={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/?paid=0`,
+      success_url: `${origin}${page}?paid=1&cs={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}${page}?paid=0`,
+      // Open runs lock teams the day before, so an unfinished checkout can't linger.
+      ...(isOpen ? { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 } : {}),
     });
 
     return json({ ok: true, url: checkoutSession.url });

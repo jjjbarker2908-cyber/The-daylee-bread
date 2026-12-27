@@ -383,7 +383,7 @@ function render(first){
     document.getElementById("locked").textContent=`${locked} of ${s.max_teams} locked`+(s.solo_count&&!s.released?` · ${s.solo_count} solo`:"");
     document.getElementById("sub").textContent=s.released?"Teams are locked. Find yours below."
       :!s.signups_open?"Sign-ups are closed. Teams go up on this page before the run."
-      :`Grows with every player that locks in. Bring a team or come solo. Sign-ups close 6 PM ${fmtDate(s.closes_on)}.`+(s.door_entry?" Venue entry, usually $5, is paid at the door.":"");
+      :`Grows with every player that locks in. Bring a team or come solo. 18 and over. Sign-ups close 6 PM ${fmtDate(s.closes_on)}.`+(s.door_entry?" Venue entry, usually $5, is paid at the door.":"");
     const potEl=document.getElementById("pot");
     document.getElementById("pot-note").hidden=s.pot==null;
     if(s.pot==null){
@@ -561,7 +561,7 @@ function openBookingModal(session,code){
     }
   }
   function agreeBlock(){
-    return `<label class="agree-row"><input type="checkbox" id="bk-agree"><span>I have read and agree to the <a href="/terms.html" target="_blank">Terms &amp; Conditions and Waiver of Liability</a>, including the cancellation and prize pot terms.</span></label>
+    return `<label class="agree-row"><input type="checkbox" id="bk-agree"><span>${mode==="agent"?"I'm 18 or over":"Everyone on this team is 18 or over"}, and I have read and agree to the <a href="/terms.html" target="_blank">Terms &amp; Conditions and Waiver of Liability</a>, including the cancellation and prize pot terms.</span></label>
     <label class="agree-row media"><input type="checkbox" id="bk-media"><span>I consent to photos/video for promotional use. <em>(Optional)</em></span></label>`;
   }
 }
@@ -616,7 +616,7 @@ function renderAddForm(session,who,team){
     <label class="player-label">New players (up to ${team.can_add})</label>
     <div class="player-list" id="player-list"><input type="text" placeholder="New player name" class="player-input"></div>
     ${team.can_add>1?`<button class="add-player" id="add-player">+ Another player</button>`:""}
-    <label class="agree-row"><input type="checkbox" id="bk-agree"><span>The new players agree to the <a href="/terms.html" target="_blank">Terms &amp; Conditions and Waiver of Liability</a>.</span></label>
+    <label class="agree-row"><input type="checkbox" id="bk-agree"><span>The new players are 18 or over and agree to the <a href="/terms.html" target="_blank">Terms &amp; Conditions and Waiver of Liability</a>.</span></label>
     <div class="amount-note" id="amt-note"></div>
     <div class="err" id="bk-err"></div>
     <button class="confirm" id="bk-submit">Pay &amp; Add Players</button>
@@ -669,7 +669,7 @@ async function submitTeam(session,code){
   if(!teamName||!captainName||!captainMobile){err.textContent="Please fill in the team name and captain details.";return;}
   const min=minPlayers(session);
   if(players.length<min){err.textContent=min>1?`Teams need at least ${min} players. Free agents fill you up to five.`:"Add at least one player.";return;}
-  if(!agreed){err.textContent="Please tick the box to agree to the Terms & Conditions.";return;}
+  if(!agreed){err.textContent="Please tick the box to confirm everyone is 18 or over and agree to the Terms & Conditions.";return;}
   await goToCheckout(err,{sessionId:session.id,bookingType:"team",teamName,captainName,captainMobile,players,code,agreed,mediaConsent},players.length);
 }
 async function submitAgent(session,code){
@@ -681,7 +681,7 @@ async function submitAgent(session,code){
   const agentPosition=document.getElementById("ag-pos").value;
   if(!agentName||!agentMobile){err.textContent="Please enter your name and mobile.";return;}
   if(!agentPosition){err.textContent="Pick your position.";return;}
-  if(!agreed){err.textContent="Please tick the box to agree to the Terms & Conditions.";return;}
+  if(!agreed){err.textContent="Please tick the box to confirm you're 18 or over and agree to the Terms & Conditions.";return;}
   await goToCheckout(err,{sessionId:session.id,bookingType:"agent",agentName,agentMobile,agentPosition,code,agreed,mediaConsent},1);
 }
 async function goToCheckout(errEl,payload,headCount){

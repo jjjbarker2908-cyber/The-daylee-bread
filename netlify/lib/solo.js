@@ -59,7 +59,7 @@ export function drawTeams(session, newId, rand = Math.random) {
 export function releaseSolos(session, team) {
   const spot = (team.additions || []).filter((x) => x.spot && team.is_auto_grouped).map((x) => ({
     id: x.id, name: x.players[0], mobile: x.mobile || "", payment_status: "paid",
-    amount_paid: x.amount_paid, stripe_session_id: x.stripe_session_id, created_at: x.at,
+    amount_paid: x.amount_paid, stripe_session_id: x.stripe_session_id, created_at: x.at, tap: !!x.tap,
   }));
   session.free_agents = [...(session.free_agents || []), ...[...(team.solos || []), ...spot].map((a) => ({ ...a, approved: true }))];
 }

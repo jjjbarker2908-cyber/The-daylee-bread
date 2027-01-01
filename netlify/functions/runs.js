@@ -216,7 +216,7 @@ function publicAdminSession(session) {
     solo_held: open ? 0 : waitingSolos(session).reduce((sum, a) => sum + (Number(a.amount_paid) || 0), 0),
     free_agents: (session.free_agents || []).map((a) => ({
       id: a.id, name: a.name, mobile: a.mobile, payment_status: a.payment_status,
-      position: a.position || "", rating: a.rating || null, level: a.level || "", approved: !!a.approved,
+      position: a.position || "", rating: a.rating || null, level: a.level || "", approved: !!a.approved, tap: !!a.tap,
       amount_paid: a.amount_paid || 0,
     })),
   };
@@ -479,6 +479,22 @@ async function handle(req, rawBody) {
           agent.approved = true;
           placeSolo(session, agent, team);
           note = `${agent.name} is in ${team.name}`;
+        } else if (action === "admin-solo-tapped") {
+          // Paid in person with Tap to Pay in the Stripe app. Stripe doesn't tell
+          // the site who that was, so Joe adds them once his phone says it's paid.
+          const name = String(body.name || "").trim().slice(0, 40), mobile = String(body.mobile || "").trim().slice(0, 20);
+          if (!name) return json({ ok: false, error: "Type the player's name." }, 400);
+          const paid = PRICE_PER_HEAD.blackcode, at = new Date().toISOString();
+          if (body.teamId === "solo") {
+            session.free_agents = [...(session.free_agents || []), { id: newId(data), name, mobile, position: "", level: "", approved: true, tap: true, payment_status: "paid", amount_paid: paid, created_at: at }];
+          } else {
+            if (!team) return json({ ok: false, error: "Pick a team." }, 400);
+            if ((team.players?.length || 0) >= (session.max_players_per_team || 7)) return json({ ok: false, error: `${team.name} is full.` }, 400);
+            team.players = [...(team.players || []), { name }];
+            team.amount_paid = (Number(team.amount_paid) || 0) + paid;
+            team.additions = [...(team.additions || []), { id: newId(data), players: [name], mobile, amount_paid: paid, at, spot: true, tap: true }];
+          }
+          note = `${name} is in`;
         } else if (action === "admin-solo-rename") {
           if (!team?.is_auto_grouped) return json({ ok: false, error: "Team not found." }, 404);
           team.name = pickName(session.teams.map((t) => t.name));
@@ -490,8 +506,11 @@ async function handle(req, rawBody) {
         } else if (action === "admin-solo-refund") {
           // One player, or everyone without a team. Money goes back first, and
           // only then do they come off the list, so nobody is lost in between.
-          const going = body.all ? waitingSolos(session) : agent ? [agent] : [];
-          if (!going.length) return json({ ok: false, error: "Nobody to refund." }, 404);
+          // Taps were taken in the Stripe app, so Joe refunds those there. They
+          // only come off the list one at a time, when he says it's done.
+          const taps = body.all ? waitingSolos(session).filter((a) => a.tap).length : 0;
+          const going = body.all ? waitingSolos(session).filter((a) => !a.tap) : agent ? [agent] : [];
+          if (!going.length) return json({ ok: false, error: taps ? "Everyone left paid by tap. Refund them in the Stripe app." : "Nobody to refund." }, 404);
           if (!process.env.STRIPE_SECRET_KEY) return json({ ok: false, error: "Payments not configured." }, 500);
           const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
           const done = [];
@@ -504,7 +523,8 @@ async function handle(req, rawBody) {
           if (!done.length) return json({ ok: false, error: "The refund didn't go through. Try again, or refund them in Stripe." }, 502);
           data.refunded = [...(data.refunded || []), ...done.map((a) => a.stripe_session_id).filter(Boolean)];
           session.free_agents = session.free_agents.filter((a) => !done.includes(a));
-          note = `${done.length} refunded${done.length < going.length ? `, ${going.length - done.length} didn't go through. Try again` : ""}`;
+          note = `${done.length} refunded${done.length < going.length ? `, ${going.length - done.length} didn't go through. Try again` : ""}${taps ? `. ${taps} paid by tap, refund in the Stripe app` : ""}`;
+          if (agent?.tap && !body.all) note = `${agent.name} taken off the list`;
         } else return json({ ok: false, error: "Unknown action." }, 400);
 
         await saveData(store, data);

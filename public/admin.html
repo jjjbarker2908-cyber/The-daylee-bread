@@ -384,18 +384,19 @@ function teamBuilder(s){
 function soloBuilder(s){
   const paid=s.free_agents.filter(a=>a.payment_status==="paid"), wait=paid.filter(a=>!a.approved), ok=paid.filter(a=>a.approved);
   const room=s.teams.filter(t=>t.player_count<s.max_players_per_team), slots=s.max_teams-s.teams.length;
-  const who=a=>`<span>${escA(a.name)}<small>${[a.position,a.level,a.mobile].filter(Boolean).map(escA).join(" · ")}</small></span>`;
-  const refund=(a,t)=>`<button class="delbtn" data-solorefund="${a.id}" data-sid="${s.id}">${t}</button>`;
+  const who=a=>`<span>${escA(a.name)}<small>${[a.position,a.level,a.mobile,a.tap?"Paid by tap":""].filter(Boolean).map(escA).join(" · ")}</small></span>`;
+  const refund=(a,t)=>`<button class="delbtn" data-solorefund="${a.id}" data-sid="${s.id}" ${a.tap?'data-tap="1"':""}>${a.tap?"Remove":t}</button>`;
   const pools=s.teams.filter(t=>t.solos.length);
   const n=Math.min(Math.floor(ok.length/5),slots);
   const hint=!slots?"All team spots are taken. You can still add solos to a team with room, or refund them.":ok.length<5?`${ok.length} approved. ${5-ok.length} more and you can lock in a team.`:`${ok.length} approved, enough for ${n} random team${n===1?"":"s"}.`;
   return `<div class="tb bctb"><h4>Pay on the spot</h4>
-    <div class="hint">For an extra player at the run. They scan the code off your phone and pay $${s.price_per_head}, and they're added once it goes through.</div>
+    <div class="hint">For an extra player at the run, $${s.price_per_head} each. <b>Tap:</b> take it in the Stripe app, then come back and add them. <b>Code:</b> they scan it, pay on their own phone and get added for you.</div>
     <div class="spot">
       <select data-spotteam="${s.id}" aria-label="Team"><option value="">Which team?</option>${room.map(t=>`<option value="${t.id}">${escA(t.name)} (${t.player_count})</option>`).join("")}<option value="solo">No team yet (solo)</option></select>
       <input data-spotname="${s.id}" type="text" maxlength="40" placeholder="Player name" aria-label="Player name">
       <input data-spotmobile="${s.id}" type="tel" maxlength="20" placeholder="Mobile (optional)" aria-label="Mobile">
-      <button class="util go" data-spot="${s.id}">Show pay code</button>
+      <button class="util go" data-tapped="${s.id}">Tapped, add them</button>
+      <button class="util" data-spot="${s.id}">Show pay code</button>
     </div></div>
   ${paid.length||pools.length?`<div class="tb bctb"><h4>Solo players (${paid.length} waiting)</h4>
     <div class="hint">$${s.solo_held} held. It joins the pot once they're in a team.</div>
@@ -550,8 +551,13 @@ function render(){
   on("[data-solodraw]","onclick",b=>soloAct("draw",{id:+b.dataset.solodraw}));
   on("[data-solorename]","onclick",b=>soloAct("rename",{id:+b.dataset.sid,teamId:+b.dataset.solorename}));
   on("[data-solobreak]","onclick",b=>twice("b"+b.dataset.solobreak,"Tap again to break the team up")&&soloAct("break",{id:+b.dataset.sid,teamId:+b.dataset.solobreak}));
-  on("[data-solorefund]","onclick",b=>twice("r"+b.dataset.solorefund,"Tap again to send the refund")&&soloAct("refund",{id:+b.dataset.sid,agentId:+b.dataset.solorefund}));
+  on("[data-solorefund]","onclick",b=>twice("r"+b.dataset.solorefund,b.dataset.tap?"Refund them in the Stripe app first, then tap again":"Tap again to send the refund")&&soloAct("refund",{id:+b.dataset.sid,agentId:+b.dataset.solorefund}));
   on("[data-solorefundall]","onclick",b=>twice("a"+b.dataset.solorefundall,"Tap again to refund everyone waiting")&&soloAct("refund",{id:+b.dataset.solorefundall,all:true}));
+  on("[data-tapped]","onclick",b=>{
+    const id=b.dataset.tapped, g=n=>cont.querySelector(`[data-spot${n}="${id}"]`).value.trim(), teamId=g("team"), name=g("name");
+    if(!teamId||!name){toast(teamId?"Type the player's name":"Pick a team");return;}
+    if(twice("t"+id+teamId+name,"Did Stripe say it went through? Tap again to add them"))soloAct("tapped",{id:+id,teamId,name,mobile:g("mobile")});
+  });
   on("[data-spot]","onclick",b=>spotPay(+b.dataset.spot,b));
   on("[data-rmsolo]","onclick",b=>{
     if(!_rmArmed||_rmArmed.id!==b.dataset.rmsolo||Date.now()-_rmArmed.at>4000){_rmArmed={id:b.dataset.rmsolo,at:Date.now()};toast("Tap remove again. Refund them in Stripe yourself");return;}

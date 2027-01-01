@@ -156,12 +156,14 @@
   .field input::placeholder,.player-list input::placeholder{color:var(--mute);}
   .field input:focus,.player-list input:focus{border-color:var(--gold);}
   #cg-code{font-weight:700;letter-spacing:.3em;text-transform:uppercase;font-size:22px;}
-  .booking-type{display:flex;margin-bottom:18px;border-radius:12px;overflow:hidden;background:var(--well);box-shadow:inset 0 2px 8px rgba(0,0,0,.8),0 0 0 1px rgba(253,235,221,.08);}
-  .bt-btn{flex:1;padding:12px;border:none;background:transparent;color:var(--mute);font-family:var(--body);font-weight:700;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;}
-  .bt-btn.active{background:var(--gold-grad);color:#1E0514;border-radius:12px;}
   .player-list input{margin-bottom:6px;}
   .add-player{background:none;border:none;color:var(--gold);padding:10px 0;font-family:var(--body);font-weight:700;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;margin-bottom:10px;}
-  .agent-warn{border-left:2px solid var(--ember);color:var(--silver);font-size:13px;padding:4px 0 4px 12px;margin-bottom:16px;line-height:1.55;}
+  .deal{list-style:none;margin:0 0 20px;padding:0;}
+  .deal li{padding:11px 0;border-bottom:1px solid var(--hair);font-size:13.5px;line-height:1.5;color:var(--silver);}
+  .deal b{display:block;color:var(--bone);font-weight:700;font-size:14.5px;}
+  .solo-cta{width:100%;min-height:54px;margin-top:12px;border:none;border-radius:16px;background:var(--ink-3);color:var(--gold);font-family:var(--body);font-size:13px;font-weight:700;letter-spacing:.04em;cursor:pointer;box-shadow:inset 0 0 0 1px var(--hair-2);}
+  .solo-cta:focus-visible{outline:2px solid var(--bone);outline-offset:3px;}
+  .solo-cta[hidden]{display:none;}
   .agree-row{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:12.5px;line-height:1.45;color:var(--silver);cursor:pointer;}
   .agree-row input{margin-top:1px;width:16px;height:16px;flex:0 0 auto;accent-color:var(--gold);cursor:pointer;}
   .agree-row a{color:var(--gold);}
@@ -271,6 +273,7 @@
     </section>
 
     <button class="cta" id="cta" disabled><span>Enter code</span><span class="arrow" aria-hidden="true">→</span></button>
+    <button class="solo-cta" id="solo-cta" hidden>No team? Enter on your own</button>
     <button class="add-link" id="add-link" hidden>Already locked in? Add players →</button>
 
     <div class="ig-row">
@@ -373,6 +376,13 @@ function render(first){
   const al=document.getElementById("add-link");
   al.hidden=!addable.length;
   al.onclick=()=>openAddPlayers(addable);
+
+  // Solo entry, or a way back to your spot if you've already entered from this phone.
+  const sc=document.getElementById("solo-cta"), mine=mySolo();
+  const soloRuns=upcoming.filter(s=>s.solo_open);
+  sc.hidden=!mine&&!soloRuns.length;
+  sc.textContent=mine?"Check my solo spot":"No team? Enter on your own";
+  sc.onclick=()=>mine?checkSolo(mine.cs):openSolo(soloRuns);
 
   // Everything else that's coming up
   const rest=upcoming.filter(s=>s!==HERO);
@@ -486,20 +496,12 @@ function openBookingModal(session,code){
     <div class="mono">${bc?'Code Black · Team entry':'Open Run'}</div>
     <h2>${bc?'Lock in your team':'Book your spot'}</h2>
     <div class="mt">${fmtDate(session.date)} · ${session.start_time}–${session.end_time} · $${session.price_per_head}/head</div>
-    <div class="booking-type" style="display:${SETTINGS.free_agents_enabled?'flex':'none'}">
-      <button class="bt-btn active" id="bt-team">Full Team</button>
-      <button class="bt-btn" id="bt-agent">Free Agent</button>
-    </div>
     <div id="booking-form"></div>`;
   ov.classList.add("show");
-  let mode="team";
   renderBookingForm();
-  document.getElementById("bt-team").onclick=()=>{mode="team";document.getElementById("bt-team").classList.add("active");document.getElementById("bt-agent").classList.remove("active");renderBookingForm();};
-  document.getElementById("bt-agent").onclick=()=>{mode="agent";document.getElementById("bt-agent").classList.add("active");document.getElementById("bt-team").classList.remove("active");renderBookingForm();};
 
   function renderBookingForm(){
     const box=document.getElementById("booking-form");
-    if(mode==="team"){
       box.innerHTML=`
         <div class="field"><label>Team Name</label><input id="tm-name" type="text" placeholder="Team name"></div>
         <div class="field"><label>Captain Name</label><input id="tm-cname" type="text" placeholder="Your name"></div>
@@ -532,19 +534,6 @@ function openBookingModal(session,code){
       }
       document.getElementById("bk-cancel").onclick=closeModal;
       document.getElementById("bk-submit").onclick=()=>submitTeam(session,code);
-    } else {
-      box.innerHTML=`
-        <div class="agent-warn">You'll be entering as a <b>free agent</b>. Once enough free agents sign up, you'll be randomly grouped into a team with other free agents. Your teammates won't be known in advance — you understand and accept that outcome, including the chance of a weaker random team.</div>
-        <div class="field"><label>Your Name</label><input id="ag-name" type="text" placeholder="First and last name"></div>
-        <div class="field"><label>Mobile</label><input id="ag-mobile" type="tel" placeholder="04xx xxx xxx"></div>
-        ${agreeBlock()}
-        <div class="amount-note">Total: <b>$${session.price_per_head.toFixed(2)}</b></div>
-        <div class="err" id="bk-err"></div>
-        <button class="confirm" id="bk-submit">Pay &amp; Join as Free Agent</button>
-        <button class="cancel" id="bk-cancel">Cancel</button>`;
-      document.getElementById("bk-cancel").onclick=closeModal;
-      document.getElementById("bk-submit").onclick=()=>submitAgent(session,code);
-    }
   }
   function agreeBlock(){
     return `<label class="agree-row"><input type="checkbox" id="bk-agree"><span>I have read and agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions and Waiver of Liability</a>, including the cancellation and prize pot terms.</span></label>
@@ -658,22 +647,92 @@ async function submitTeam(session,code){
   if(!agreed){err.textContent="Please tick the box to agree to the Terms & Conditions.";return;}
   await goToCheckout(err,{sessionId:session.id,bookingType:"team",teamName,captainName,captainMobile,players,code,agreed,mediaConsent},players.length);
 }
-async function submitAgent(session,code){
-  const agentName=document.getElementById("ag-name").value.trim();
-  const agentMobile=document.getElementById("ag-mobile").value.trim();
-  const agreed=document.getElementById("bk-agree").checked;
-  const mediaConsent=document.getElementById("bk-media").checked;
-  const err=document.getElementById("bk-err");
-  if(!agentName||!agentMobile){err.textContent="Please enter your name and mobile.";return;}
-  if(!agreed){err.textContent="Please tick the box to agree to the Terms & Conditions.";return;}
-  await goToCheckout(err,{sessionId:session.id,bookingType:"agent",agentName,agentMobile,code,agreed,mediaConsent},1);
+// Solo entry for Code Black: no code, but every player is approved by hand.
+function mySolo(v){
+  try{
+    if(v===null){localStorage.removeItem("tdb-solo");return null;}
+    if(v){localStorage.setItem("tdb-solo",JSON.stringify(v));return v;}
+    const m=JSON.parse(localStorage.getItem("tdb-solo"));
+    return m&&m.date>=new Date().toISOString().slice(0,10)?m:null;
+  }catch(e){return null;}
+}
+function openSolo(runs){
+  const ov=document.getElementById("overlay"), m=document.getElementById("modal");
+  const price=runs[0].price_per_head;
+  m.className="modal blackcode";
+  m.innerHTML=`
+    <div class="mono">Code Black · Solo entry</div>
+    <h2>Before you enter</h2>
+    <div class="mt">${runs.length===1?`${fmtDate(runs[0].date)} · ${runs[0].start_time}–${runs[0].end_time} · `:""}$${price}</div>
+    <ul class="deal">
+      <li><b>The level is high</b>Come ready to play against proper teams.</li>
+      <li><b>You get a random team</b>You don't pick who you play with.</li>
+      <li><b>Every player is approved first</b>Paying puts you on the list. It doesn't guarantee a game.</li>
+      <li><b>We tell you once your team has 5 to 7 players</b>You get your team and the address then, not before.</li>
+      <li><b>Full refund if it doesn't happen</b>If you're not approved, or your team isn't filled by game day, you get your $${price} back.</li>
+    </ul>
+    <button class="confirm" id="so-go">I'm up for it</button>
+    <button class="cancel" id="so-cancel">Cancel</button>`;
+  ov.classList.add("show"); ov.scrollTop=0;
+  document.getElementById("so-cancel").onclick=closeModal;
+  document.getElementById("so-go").onclick=()=>soloForm(runs);
+}
+function soloForm(runs){
+  const m=document.getElementById("modal"), price=runs[0].price_per_head;
+  m.innerHTML=`
+    <div class="mono">Code Black · Solo entry</div>
+    <h2>Your details</h2>
+    <div class="mt">${runs.length===1?`${fmtDate(runs[0].date)} · ${runs[0].start_time}–${runs[0].end_time}`:"Pick your run"}</div>
+    ${runs.length>1?`<div class="field"><label for="so-run">Run</label><select id="so-run">${runs.map(s=>`<option value="${s.id}">${fmtDate(s.date)} · ${esc(s.start_time)}</option>`).join("")}</select></div>`:""}
+    <div class="field"><label for="so-name">Your name</label><input id="so-name" type="text" autocomplete="name" maxlength="40" placeholder="First and last name"></div>
+    <div class="field"><label for="so-mobile">Mobile</label><input id="so-mobile" type="tel" autocomplete="tel" maxlength="20" placeholder="04xx xxx xxx"></div>
+    <div class="field"><label for="so-pos">Position</label><select id="so-pos"><option value="">Pick one</option><option>Guard</option><option>Wing</option><option>Big</option></select></div>
+    <div class="field"><label for="so-level">Highest level you've played</label><input id="so-level" type="text" maxlength="80" placeholder="e.g. Big V, NBL1, club A grade"></div>
+    <label class="agree-row"><input type="checkbox" id="so-deal"><span>I understand the level is high, my team is random, and I need to be approved.</span></label>
+    <label class="agree-row"><input type="checkbox" id="bk-agree"><span>I have read and agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions and Waiver of Liability</a>.</span></label>
+    <label class="agree-row media"><input type="checkbox" id="bk-media"><span>I consent to photos/video for promotional use. <em>(Optional)</em></span></label>
+    <div class="amount-note">Total <b>$${price.toFixed(2)}</b></div>
+    <div class="err" id="bk-err"></div>
+    <button class="confirm" id="so-pay">Pay &amp; join the list</button>
+    <button class="cancel" id="so-cancel">Cancel</button>`;
+  document.getElementById("overlay").scrollTop=0;
+  const val=id=>document.getElementById(id).value.trim(), on=id=>document.getElementById(id).checked;
+  document.getElementById("so-cancel").onclick=closeModal;
+  document.getElementById("so-pay").onclick=()=>{
+    const err=document.getElementById("bk-err");
+    if(!val("so-name")||!val("so-mobile")){err.textContent="Add your name and mobile.";return;}
+    if(!val("so-pos")){err.textContent="Pick your position.";return;}
+    if(!val("so-level")){err.textContent="Tell us the highest level you've played.";return;}
+    if(!on("so-deal")||!on("bk-agree")){err.textContent="Tick both boxes to go ahead.";return;}
+    const sel=document.getElementById("so-run");
+    goToCheckout(err,{sessionId:sel?+sel.value:runs[0].id,bookingType:"agent",agentName:val("so-name"),agentMobile:val("so-mobile"),agentPosition:val("so-pos"),agentLevel:val("so-level"),agreed:true,mediaConsent:on("bk-media")},1);
+  };
+}
+async function checkSolo(cs){
+  showNotice("Checking…","Hang tight.");
+  const r=await fetch("/api/create-checkout?cs="+encodeURIComponent(cs)).then(x=>x.json()).catch(()=>({}));
+  if(r.ok) return soloStatus(r,cs);
+  if(/refunded/.test(r.error||"")){mySolo(null);load(false);return showNotice("Refunded",r.error);}
+  showNotice("Couldn't check","Try again in a minute.");
+}
+function soloStatus(r,cs){
+  mySolo({cs,date:r.date});
+  const when=`${fmtDate(r.date)} · ${r.start_time}–${r.end_time}`;
+  const back=`<p class="note" style="margin-top:14px">Come back to this site on this phone any time and tap "Check my solo spot".</p><button class="add-link" id="so-copy">Copy my link for another phone</button>`;
+  if(r.status==="locked") showNotice(r.team,`You're in · ${when}`,
+    `<div class="have">Your team (${r.players.length}): <b>${r.players.map(esc).join(", ")}</b></div>`+
+    (r.location?`<div class="mono">Address</div><a class="addr" href="${esc(mapsUrl(r))}" target="_blank" rel="noopener">${esc(r.location)}<span>Tap for directions →</span></a><p class="note" style="margin-top:10px">Keep it to yourself.</p>`:`<p class="note">The address will be sent to you before the run.</p>`));
+  else if(r.status==="approved") showNotice("You're approved",when,`<p class="note">We're filling your team now. You'll hear from us once it has 5 to 7 players. If it isn't filled by game day, you get a full refund.</p>${back}`);
+  else showNotice("You're on the list",when,`<p class="note">Payment received. Next, we approve you and fill your team. You'll hear from us once it has 5 to 7 players. If that doesn't happen by game day, you get a full refund.</p>${back}`);
+  const c=document.getElementById("so-copy");
+  if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(`${location.origin}/?paid=1&cs=${cs}`);c.textContent="Copied";}catch(e){c.textContent="Couldn't copy. Screenshot this screen instead";}};
 }
 async function goToCheckout(errEl,payload,headCount){
   const m=document.getElementById("modal");
   m.querySelectorAll("button").forEach(b=>b.disabled=true);
   errEl.textContent="";
   try{
-    const avail=await fetch(API+"?action=check-availability",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sessionId:payload.sessionId,playerCount:headCount})}).then(r=>r.json());
+    const avail=await fetch(API+"?action=check-availability",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sessionId:payload.sessionId,playerCount:headCount,bookingType:payload.bookingType})}).then(r=>r.json());
     if(!avail.ok||!avail.available){
       errEl.textContent="Not enough spots left for this booking. Please refresh and try again.";
       m.querySelectorAll("button").forEach(b=>b.disabled=false);
@@ -692,13 +751,14 @@ async function goToCheckout(errEl,payload,headCount){
 // Back from Stripe: show the confirmation and the address.
 (async function(){
   const q=new URLSearchParams(location.search);
-  if(q.get("paid")==="0"){ showNotice("Payment cancelled","Nothing was charged. Your team isn't locked in yet."); history.replaceState(null,"","/"); return; }
+  if(q.get("paid")==="0"){ showNotice("Payment cancelled","Nothing was charged, and you're not locked in yet."); history.replaceState(null,"","/"); return; }
   const cs=q.get("cs"); if(q.get("paid")!=="1"||!cs)return;
   showNotice("Confirming…","Hang tight.");
   for(let i=0;i<5;i++){
     const r=await fetch("/api/create-checkout?cs="+encodeURIComponent(cs)).then(x=>x.json()).catch(()=>({}));
-    if(!r.ok&&/refunded/.test(r.error||"")){showNotice("Run's full",r.error);history.replaceState(null,"","/");return;}
+    if(!r.ok&&/refunded/.test(r.error||"")){mySolo(null);showNotice("Refunded",r.error);history.replaceState(null,"","/");return;}
     if(r.ok){
+      if(r.bookingType==="solo"){ soloStatus(r,cs); load(false); return; }
       if(r.bookingType==="addplayers"){
         showNotice("Players added",`${r.added} added to ${r.name} · ${fmtDate(r.date)} · ${r.start_time}–${r.end_time}`,
           r.location?`<div class="mono" style="margin-top:18px">Address</div><a class="addr" href="${esc(mapsUrl(r))}" target="_blank" rel="noopener">${esc(r.location)}<span>Tap for directions →</span></a>`:"");

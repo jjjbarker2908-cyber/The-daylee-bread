@@ -85,6 +85,24 @@
   .tb-team .pl select{padding:5px;font-size:12px;width:96px;flex:0 0 auto;}
   .tb-name{display:flex;gap:6px;}
   .tb-name select{flex:1;min-width:0;font-weight:800;}
+  .bctb h4{color:#E8C27A;}
+  .solo .acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;}
+  .solo.two{grid-template-columns:minmax(0,1fr) auto;}
+  .solo .acts select{width:130px;}
+  .go{background:#E8C27A!important;color:#1E0514!important;border-color:#E8C27A!important;}
+  .bctb .movebtn,.bctb .delbtn{margin:0;min-height:36px;}
+  .spot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;}
+  .spot input,.spot select{width:100%;background:var(--black);border:1px solid var(--line);color:#fff;padding:11px 10px;border-radius:6px;font-size:16px;}
+  .spot .util{min-height:44px;}
+  #payov{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:300;padding:16px;overflow:auto;}
+  #payov .box{background:#141414;border:1px solid var(--line);border-radius:14px;padding:20px;max-width:360px;width:100%;text-align:center;}
+  #payov h3{font-family:'Anton';font-weight:400;font-size:24px;text-transform:uppercase;margin:0;}
+  #payov p{color:var(--grey);font-size:13px;margin:6px 0 14px;}
+  #payov .qr{background:#fff;border-radius:10px;overflow:hidden;}
+  #payov .qr svg{display:block;width:100%;height:auto;}
+  #payov .state{font-weight:800;font-size:15px;margin:14px 0;color:#E8C27A;}
+  #payov .state.ok{color:var(--green);font-size:20px;}
+  #payov .bar{justify-content:center;margin-top:0;}
   .tb-warn{color:#FF7B1C;font-size:12.5px;margin-top:10px;}
   @media (max-width:560px){.session-card{overflow-x:auto;}}
   #moveov{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:300;padding:20px;}
@@ -109,7 +127,7 @@
       <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">Code Black is always live. Open runs have their own page and their own link.</div>
       <label class="pot-toggle" style="margin-bottom:10px;"><input type="checkbox" id="sw-open"> Open run page shows runs and takes bookings (for anyone with the link)</label>
       <label class="pot-toggle" style="margin-bottom:10px;"><input type="checkbox" id="sw-tab"> Show the Open Runs tab on the site (turn on when you announce it)</label>
-      <label class="pot-toggle"><input type="checkbox" id="sw-agents"> Code Black: free agents can sign up on their own</label>
+      <label class="pot-toggle"><input type="checkbox" id="sw-agents"> Code Black: solo players can enter without the code (you approve each one)</label>
       <div class="bar" style="margin-top:14px;">
         <button class="util" data-copy="/">Copy Code Black link</button>
         <button class="util" data-copy="/open-runs">Copy Open Run link</button>
@@ -362,6 +380,81 @@ function teamBuilder(s){
         :`<button class="util" data-build="${s.id}">${L.built?"Reshuffle":"Build teams"}</button>${L.built?`<button class="util" data-release="1" data-sid="${s.id}" style="background:#FF7B1C;color:#1C040B;">Announce teams on the site</button>`:""}`}
     </div></div>`;
 }
+// ---- Code Black: solo players and paying on the spot ----
+function soloBuilder(s){
+  const paid=s.free_agents.filter(a=>a.payment_status==="paid"), wait=paid.filter(a=>!a.approved), ok=paid.filter(a=>a.approved);
+  const room=s.teams.filter(t=>t.player_count<s.max_players_per_team), slots=s.max_teams-s.teams.length;
+  const who=a=>`<span>${escA(a.name)}<small>${[a.position,a.level,a.mobile].filter(Boolean).map(escA).join(" · ")}</small></span>`;
+  const refund=(a,t)=>`<button class="delbtn" data-solorefund="${a.id}" data-sid="${s.id}">${t}</button>`;
+  const pools=s.teams.filter(t=>t.solos.length);
+  const n=Math.min(Math.floor(ok.length/5),slots);
+  const hint=!slots?"All team spots are taken. You can still add solos to a team with room, or refund them.":ok.length<5?`${ok.length} approved. ${5-ok.length} more and you can lock in a team.`:`${ok.length} approved, enough for ${n} random team${n===1?"":"s"}.`;
+  return `<div class="tb bctb"><h4>Pay on the spot</h4>
+    <div class="hint">For an extra player at the run. They scan the code off your phone and pay $${s.price_per_head}, and they're added once it goes through.</div>
+    <div class="spot">
+      <select data-spotteam="${s.id}" aria-label="Team"><option value="">Which team?</option>${room.map(t=>`<option value="${t.id}">${escA(t.name)} (${t.player_count})</option>`).join("")}<option value="solo">No team yet (solo)</option></select>
+      <input data-spotname="${s.id}" type="text" maxlength="40" placeholder="Player name" aria-label="Player name">
+      <input data-spotmobile="${s.id}" type="tel" maxlength="20" placeholder="Mobile (optional)" aria-label="Mobile">
+      <button class="util go" data-spot="${s.id}">Show pay code</button>
+    </div></div>
+  ${paid.length||pools.length?`<div class="tb bctb"><h4>Solo players (${paid.length} waiting)</h4>
+    <div class="hint">$${s.solo_held} held. It joins the pot once they're in a team.</div>
+    ${wait.length?`<div class="tb-warn" style="color:#E8C27A">Needs your approval</div>${wait.map(a=>`<div class="solo two">${who(a)}<div class="acts"><button class="movebtn go" data-soloapprove="${a.id}" data-sid="${s.id}">Approve</button>${refund(a,"Decline + refund")}</div></div>`).join("")}`:""}
+    ${ok.length?`<div class="tb-warn" style="color:#E8C27A">Approved, no team yet</div>${ok.map(a=>`<div class="solo two">${who(a)}<div class="acts">${room.length?`<select data-soloplace="${a.id}" data-sid="${s.id}" aria-label="Put ${escA(a.name)} in a team"><option value="">Put in team…</option>${room.map(t=>`<option value="${t.id}">${escA(t.name)} (${t.player_count})</option>`).join("")}</select>`:""}${refund(a,"Refund")}</div></div>`).join("")}`:""}
+    ${paid.length?`<div class="hint" style="margin-top:12px;">${hint}</div>
+    <div class="bar" style="margin-top:0;">${n>0?`<button class="util go" data-solodraw="${s.id}">Lock in random team${n===1?"":"s"}</button>`:""}<button class="util" data-solorefundall="${s.id}">Refund everyone waiting</button></div>`:""}
+    ${pools.length?`<div class="tb-grid">${pools.map(t=>`<div class="tb-team"><div class="tn">${escA(t.name)}</div><div class="tm">${t.player_count} players · locked in</div>
+      ${t.solos.map(a=>`<div class="pl"><span>${escA(a.name)}</span><span style="color:var(--grey)">${escA(a.mobile)}</span></div>`).join("")}
+      <div class="bar" style="margin-top:10px;"><a class="util small go" style="text-decoration:none" href="${escA(smsLink(s,t))}">Text ${t.solos.length===1?"them":"the players"}</a>${t.is_auto_grouped?`<button class="util small" data-solorename="${t.id}" data-sid="${s.id}">New name</button><button class="util small" data-solobreak="${t.id}" data-sid="${s.id}">Break up</button>`:""}</div></div>`).join("")}</div>`:""}
+  </div>`:""}`;
+}
+// Opens a ready-written group text on Joe's phone. iPhones and Androids want different links.
+function smsLink(s,t){
+  const nums=t.solos.map(a=>a.mobile.replace(/[^\d+]/g,"")).filter(Boolean);
+  const msg=`THE DAILY BREAD · Code Black\nYou're in. Your team is ${t.name}: ${t.players.map(p=>p.name).join(", ")}.\n${fmtDate(s.date)}, ${s.start_time} to ${s.end_time}${s.location?`\n${s.location}`:""}\nKeep the address to yourself.`;
+  return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?`sms:/open?addresses=${nums.join(",")}&body=${encodeURIComponent(msg)}`:`sms:${nums.join(",")}?body=${encodeURIComponent(msg)}`;
+}
+async function soloAct(action,body){
+  const r=await api("admin-solo-"+action,body).catch(()=>({ok:false,error:"No connection. Try again."}));
+  if(r.ok){const i=SESSIONS.findIndex(x=>x.id===r.session.id);if(i>-1)SESSIONS[i]=r.session;}
+  toast(r.ok?r.note:r.error||"Couldn't save"); render();
+}
+let _armed={};
+function twice(key,msg){ // tap again within 4s to go ahead
+  if(_armed.key===key&&Date.now()-_armed.at<4000){_armed={};return true;}
+  _armed={key,at:Date.now()};toast(msg);return false;
+}
+async function spotPay(id,btn){
+  const g=n=>document.querySelector(`[data-spot${n}="${id}"]`);
+  const teamId=g("team").value, name=g("name").value.trim();
+  if(!teamId||!name){toast(teamId?"Type the player's name":"Pick a team");return;}
+  btn.disabled=true;
+  const r=await fetch("/api/spot",{method:"POST",headers:{"content-type":"application/json","x-admin-key":KEY},body:JSON.stringify({id,teamId,name,mobile:g("mobile").value.trim()})}).then(x=>x.json()).catch(()=>({ok:false,error:"No connection. Try again."}));
+  btn.disabled=false;
+  if(!r.ok){toast(r.error||"Couldn't make the code");return;}
+  const s=SESSIONS.find(x=>x.id===id), team=s.teams.find(t=>t.id===+teamId);
+  const ov=document.createElement("div"); ov.id="payov";
+  ov.innerHTML=`<div class="box"><h3>${escA(name)} · $${r.amount}</h3><p>${team?"Joining "+escA(team.name):"Solo player"}. Scan with a phone camera to pay.</p>
+    <div class="qr">${r.qr}</div><div class="state" role="status">Waiting for payment…</div>
+    <div class="bar"><button class="util" id="pay-share">Send link instead</button><button class="util" id="pay-close">Close</button></div></div>`;
+  document.body.appendChild(ov);
+  let open=true;
+  const close=()=>{open=false;ov.remove();load();};
+  ov.querySelector("#pay-close").onclick=close;
+  ov.querySelector("#pay-share").onclick=async e=>{
+    try{ if(navigator.share){await navigator.share({text:`${name}, pay $${r.amount} for The Daily Bread: ${r.link}`});return;} }catch(x){ if(x&&x.name==="AbortError")return; }
+    try{await navigator.clipboard.writeText(r.link);e.target.textContent="Link copied";}catch(x){e.target.textContent=r.link;}
+  };
+  while(open){
+    await new Promise(z=>setTimeout(z,3000));
+    if(!open||document.hidden)continue;
+    const p=await fetch("/api/create-checkout?cs="+encodeURIComponent(r.cs)).then(async x=>({code:x.status,...await x.json()})).catch(()=>({}));
+    const st=ov.querySelector(".state");
+    if(p.ok){st.textContent=`Paid. ${name} is in`;st.classList.add("ok");ov.querySelector("#pay-share").remove();ov.querySelector("#pay-close").textContent="Done";return;}
+    if(p.code===409){st.textContent="The team filled up first, so they've been refunded.";return;}
+  }
+}
+
 async function openAct(action,body,done){
   const r=await api("admin-open-"+action,body);
   if(r.ok){const i=SESSIONS.findIndex(x=>x.id===r.session.id);if(i>-1)SESSIONS[i]=r.session;toast(done||"Saved");}
@@ -377,7 +470,7 @@ function render(){
   cont.innerHTML=SESSIONS.map(s=>{
     const bc=s.tier==="blackcode";
     const teamRows=s.teams.map(t=>`<tr>
-        <td>${escA(t.name)}${t.is_auto_grouped?'<span class="badge-agent">AUTO</span>':''}</td>
+        <td>${escA(t.name)}${t.is_auto_grouped?'<span class="badge-agent">SOLO</span>':''}</td>
         <td>${escA(t.captain_name)}</td>
         <td>${escA(t.captain_mobile)}</td>
         <td>${t.player_count}</td>
@@ -385,8 +478,8 @@ function render(){
         <td><button class="pbtn ${t.payment_status}" data-tpay="${t.id}" data-sid="${s.id}" data-cur="${t.payment_status}">${t.payment_status==='paid'?'Paid':'Unpaid'}</button></td>
         <td><button class="movebtn" data-move="${t.id}" data-sid="${s.id}" data-mname="${escA(t.name)}">Move</button><button class="delbtn" data-del="${t.id}" data-sid="${s.id}">Delete</button></td>
       </tr>`).join("");
-    const agentRows=(s.free_agents||[]).map(a=>`<tr>
-        <td>${bc?'(unassigned free agent)':'(solo)'}</td>
+    const agentRows=(bc?[]:s.free_agents||[]).map(a=>`<tr>
+        <td>(solo)</td>
         <td>${escA(a.name)}</td>
         <td>${escA(a.mobile)}</td>
         <td>1</td>
@@ -417,7 +510,7 @@ function render(){
       <div class="pot-line">Pot on the site: <b>$${Number(s.collected).toFixed(2)}</b> (collected so far, excludes fees)</div>
       <div class="pot-line" style="margin-top:4px;">Winners get about: <b>$${Number(s.pot).toFixed(2)}</b> (after $${s.court_hire_used} court${Number(s.court_hire)>0||s.door_entry?'':bc?' (est. $67/hr)':' (est.)'} − ${bc?`$${s.admin_fee} admin`:`$${s.per_player_cut*s.players_count} your cut${s.ref_cost?` − $${s.ref_cost} refs`:''}`})</div>
       <label class="pot-toggle" style="margin-top:8px;"><input type="checkbox" data-potvis="${s.id}" ${s.pot_visible?'checked':''}> Show live pot on the ${bc?'landing':'open run'} page</label>
-      ${bc?'':teamBuilder(s)}
+      ${bc?soloBuilder(s):teamBuilder(s)}
       <table><thead><tr><th>Team</th><th>Captain</th><th>Mobile</th><th>Players</th><th>Paid</th><th>Status</th><th></th></tr></thead>
       <tbody>${rows||'<tr><td colspan="7" class="empty-row">No teams or players yet</td></tr>'}</tbody></table>
       <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
@@ -452,6 +545,14 @@ function render(){
   on("[data-newname]","onclick",b=>openAct("name",{id:+b.dataset.sid,key:b.dataset.newname},"New name"));
   on("[data-build]","onclick",b=>openAct("build",{id:+b.dataset.build},"Teams built"));
   on("[data-release]","onclick",b=>openAct("release",{id:+b.dataset.sid,released:b.dataset.release==="1"},b.dataset.release==="1"?"Teams are up":"Teams taken down"));
+  on("[data-soloapprove]","onclick",b=>soloAct("approve",{id:+b.dataset.sid,agentId:+b.dataset.soloapprove}));
+  on("[data-soloplace]","onchange",i=>i.value&&soloAct("place",{id:+i.dataset.sid,agentId:+i.dataset.soloplace,teamId:+i.value}));
+  on("[data-solodraw]","onclick",b=>soloAct("draw",{id:+b.dataset.solodraw}));
+  on("[data-solorename]","onclick",b=>soloAct("rename",{id:+b.dataset.sid,teamId:+b.dataset.solorename}));
+  on("[data-solobreak]","onclick",b=>twice("b"+b.dataset.solobreak,"Tap again to break the team up")&&soloAct("break",{id:+b.dataset.sid,teamId:+b.dataset.solobreak}));
+  on("[data-solorefund]","onclick",b=>twice("r"+b.dataset.solorefund,"Tap again to send the refund")&&soloAct("refund",{id:+b.dataset.sid,agentId:+b.dataset.solorefund}));
+  on("[data-solorefundall]","onclick",b=>twice("a"+b.dataset.solorefundall,"Tap again to refund everyone waiting")&&soloAct("refund",{id:+b.dataset.solorefundall,all:true}));
+  on("[data-spot]","onclick",b=>spotPay(+b.dataset.spot,b));
   on("[data-rmsolo]","onclick",b=>{
     if(!_rmArmed||_rmArmed.id!==b.dataset.rmsolo||Date.now()-_rmArmed.at>4000){_rmArmed={id:b.dataset.rmsolo,at:Date.now()};toast("Tap remove again. Refund them in Stripe yourself");return;}
     _rmArmed=null;openAct("remove-solo",{id:+b.dataset.sid,agentId:+b.dataset.rmsolo},"Removed");

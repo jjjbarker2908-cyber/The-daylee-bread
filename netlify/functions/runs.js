@@ -1,6 +1,9 @@
+import Stripe from "stripe";
 import { getStore } from "@netlify/blobs";
 import { checkAdmin, adminRefusal, isLocked, addStrike, sameSecret, LOCKED_MSG } from "../lib/guard.js";
 import { findCaptainTeam } from "../lib/team.js";
+import { waitingSolos, soloRoom, placeSolo, drawTeams, releaseSolos } from "../lib/solo.js";
+import { refundCheckout } from "../lib/refund.js";
 import {
   PRICE_PER_HEAD, BREAD_NAMES, OPEN_CUT_PER_PLAYER, OPEN_COURT_HIRE_ESTIMATE, dayBefore, signupsOpen, isReleased,
   shortName, resolveLineup, lineupPlayers, storeLineup, buildLineup, pickName,
@@ -99,6 +102,7 @@ function findSession(data, id) {
 // Total players currently confirmed (paid) in a session, across teams + free agents.
 function playerCount(session) {
   const inTeams = session.teams.reduce((sum, t) => sum + (t.players?.length || 0), 0);
+  if (session.tier === "blackcode") return inTeams; // solos don't hold a seat until their team locks in
   const agents = (session.free_agents || []).filter((a) => a.payment_status === "paid").length;
   return inTeams + agents;
 }
@@ -110,8 +114,11 @@ function capacity(session) {
 function collectedFor(session) {
   const per = PRICE_PER_HEAD[session.tier] || PRICE_PER_HEAD.open;
   const paid = (x, heads) => (x.amount_paid != null ? Number(x.amount_paid) || 0 : heads * per);
+  const teams = session.teams.reduce((sum, t) => sum + paid(t, t.players?.length || 0), 0);
+  // Code Black solos can still be refunded, so they only count once their team is in.
+  if (session.tier === "blackcode") return teams;
   return (
-    session.teams.reduce((sum, t) => sum + paid(t, t.players?.length || 0), 0) +
+    teams +
     (session.free_agents || []).filter((a) => a.payment_status === "paid").reduce((sum, a) => sum + paid(a, 1), 0)
   );
 }
@@ -134,7 +141,7 @@ function calcPot(session) {
 // for that specific booking (checked separately at booking-confirmation time) —
 // here we simply never include location for blackcode in the general listing,
 // since address reveal happens via the confirmation response, not the list.
-function publicSession(session) {
+function publicSession(session, settings = {}) {
   const paidPlayers = playerCount(session);
   const cap = capacity(session);
   const base = {
@@ -155,6 +162,7 @@ function publicSession(session) {
   // Location is intentionally withheld from the public list for every run —
   // it's only ever returned directly to someone who has just paid, via the
   // booking-confirmation response, never through the general session list.
+  if (session.tier === "blackcode") base.solo_open = !!settings.free_agents_enabled && soloRoom(session) > 0;
   if (session.tier !== "blackcode") {
     // Solos can still join once every team spot is taken, while there's room.
     base.full = paidPlayers >= cap;
@@ -203,10 +211,12 @@ function publicAdminSession(session) {
       player_count: t.players?.length || 0, payment_status: t.payment_status,
       amount_paid: t.amount_paid || 0, is_auto_grouped: !!t.is_auto_grouped,
       players: t.players || [],
+      solos: (t.solos || []).map((a) => ({ id: a.id, name: a.name, mobile: a.mobile })),
     })),
+    solo_held: open ? 0 : waitingSolos(session).reduce((sum, a) => sum + (Number(a.amount_paid) || 0), 0),
     free_agents: (session.free_agents || []).map((a) => ({
       id: a.id, name: a.name, mobile: a.mobile, payment_status: a.payment_status,
-      position: a.position || "", rating: a.rating || null,
+      position: a.position || "", rating: a.rating || null, level: a.level || "", approved: !!a.approved,
       amount_paid: a.amount_paid || 0,
     })),
   };
@@ -228,7 +238,7 @@ async function handle(req, rawBody) {
       }
       const settings = getSettings(data);
       const visible = data.sessions.filter((s) => !s.hidden && (s.tier === "blackcode" || settings.open_enabled));
-      return json({ ok: true, settings, sessions: visible.map(publicSession), champions: championsList(data) });
+      return json({ ok: true, settings, sessions: visible.map((s) => publicSession(s, settings)), champions: championsList(data) });
     }
 
     if (req.method === "POST") {
@@ -288,7 +298,9 @@ async function handle(req, rawBody) {
         const session = findSession(data, sessionId);
         if (!session || session.hidden) return json({ ok: false, error: "Session not found." }, 404);
         const remaining = capacity(session) - playerCount(session);
-        const soloOpen = bookingType === "agent" && session.tier !== "blackcode";
+        if (bookingType === "agent" && session.tier === "blackcode")
+          return json({ ok: true, closed: false, available: soloRoom(session) > 0, remaining: soloRoom(session) });
+        const soloOpen = bookingType === "agent";
         const teamsFull = !soloOpen && session.teams.length >= (session.max_teams || 5);
         return json({ ok: true, teams_full: teamsFull, closed: !signupsOpen(session), available: signupsOpen(session) && !teamsFull && remaining >= (Number(wantCount) || 1), remaining });
       }
@@ -444,6 +456,61 @@ async function handle(req, rawBody) {
         return json({ ok: true, session: publicAdminSession(session) });
       }
 
+      // ---- Code Black solos: approve, draw random teams, place, refund ----
+      if (action.startsWith("admin-solo-")) {
+        if (!isAdmin) return denied();
+        const session = findSession(data, Number(body.id));
+        if (!session || session.tier !== "blackcode") return json({ ok: false, error: "Run not found." }, 404);
+        const agent = waitingSolos(session).find((a) => a.id === Number(body.agentId));
+        const team = session.teams.find((t) => t.id === Number(body.teamId));
+        let note = "Saved";
+
+        if (action === "admin-solo-approve") {
+          if (!agent) return json({ ok: false, error: "Player not found." }, 404);
+          agent.approved = true;
+          note = `${agent.name} approved`;
+        } else if (action === "admin-solo-draw") {
+          const made = drawTeams(session, () => newId(data));
+          if (!made.length) return json({ ok: false, error: session.teams.length >= (session.max_teams || 5) ? "All the team spots are taken." : "You need at least 5 approved players." }, 400);
+          note = `${made.map((t) => t.name).join(" and ")} locked in`;
+        } else if (action === "admin-solo-place") {
+          if (!agent || !team) return json({ ok: false, error: "Pick a player and a team." }, 404);
+          if ((team.players?.length || 0) >= (session.max_players_per_team || 7)) return json({ ok: false, error: `${team.name} is full.` }, 400);
+          agent.approved = true;
+          placeSolo(session, agent, team);
+          note = `${agent.name} is in ${team.name}`;
+        } else if (action === "admin-solo-rename") {
+          if (!team?.is_auto_grouped) return json({ ok: false, error: "Team not found." }, 404);
+          team.name = pickName(session.teams.map((t) => t.name));
+        } else if (action === "admin-solo-break") {
+          if (!team?.is_auto_grouped) return json({ ok: false, error: "Team not found." }, 404);
+          releaseSolos(session, team);
+          session.teams = session.teams.filter((t) => t !== team);
+          note = "Players are back on the list";
+        } else if (action === "admin-solo-refund") {
+          // One player, or everyone without a team. Money goes back first, and
+          // only then do they come off the list, so nobody is lost in between.
+          const going = body.all ? waitingSolos(session) : agent ? [agent] : [];
+          if (!going.length) return json({ ok: false, error: "Nobody to refund." }, 404);
+          if (!process.env.STRIPE_SECRET_KEY) return json({ ok: false, error: "Payments not configured." }, 500);
+          const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+          const done = [];
+          for (const a of going) {
+            try {
+              if (a.stripe_session_id) await refundCheckout(stripe, a.stripe_session_id);
+              done.push(a);
+            } catch (e) { console.error("solo refund failed", a.id, e); }
+          }
+          if (!done.length) return json({ ok: false, error: "The refund didn't go through. Try again, or refund them in Stripe." }, 502);
+          data.refunded = [...(data.refunded || []), ...done.map((a) => a.stripe_session_id).filter(Boolean)];
+          session.free_agents = session.free_agents.filter((a) => !done.includes(a));
+          note = `${done.length} refunded${done.length < going.length ? `, ${going.length - done.length} didn't go through. Try again` : ""}`;
+        } else return json({ ok: false, error: "Unknown action." }, 400);
+
+        await saveData(store, data);
+        return json({ ok: true, note, session: publicAdminSession(session) });
+      }
+
       if (action === "admin-delete-session") {
         if (!isAdmin) return denied();
         data.sessions = data.sessions.filter((s) => s.id !== body.id);
@@ -490,6 +557,9 @@ async function handle(req, rawBody) {
         const { sessionId, teamId } = body;
         const session = findSession(data, sessionId);
         if (!session) return json({ ok: false, error: "Session not found." }, 404);
+        // Solo players in the team paid on their own, so they go back on the list.
+        const gone = session.teams.find((t) => t.id === teamId);
+        if (gone && session.tier === "blackcode") releaseSolos(session, gone);
         session.teams = session.teams.filter((t) => t.id !== teamId);
         await saveData(store, data);
         return json({ ok: true });
@@ -505,7 +575,7 @@ async function handle(req, rawBody) {
         for (const t of session.teams) {
           for (const p of t.players || []) {
             rows.push({
-              team: t.name, player: p.name, captain: t.captain_name, mobile: t.captain_mobile,
+              team: t.name, player: p.name, captain: t.captain_name, mobile: (t.solos || []).find((a) => a.name === p.name)?.mobile || t.captain_mobile,
               payment_status: t.payment_status, amount_paid: t.amount_paid || 0,
             });
           }

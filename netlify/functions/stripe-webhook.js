@@ -1,6 +1,8 @@
 import Stripe from "stripe";
 import { getStore } from "@netlify/blobs";
 import { isReleased } from "../lib/open.js";
+import { soloRoom, findSolo } from "../lib/solo.js";
+import { refundCheckout } from "../lib/refund.js";
 
 const STORE = "dailybread";
 const KEY = "runs";
@@ -14,36 +16,6 @@ function newId(data) {
   return id;
 }
 
-// Sweep confirmed free agents into auto-generated teams of up to
-// max_players_per_team, whenever there are enough to fill one. Runs after
-// every free-agent payment confirmation. Leftover agents (fewer than a full
-// team) simply wait in the pool for the next payment to top them up.
-// Open runs skip this: Joe builds and locks those teams from admin.
-function autoGroupFreeAgents(data, session) {
-  if (session.tier !== "blackcode") return;
-  const teamSize = session.max_players_per_team || 7;
-  let paidAgents = (session.free_agents || []).filter((a) => a.payment_status === "paid");
-  while (paidAgents.length >= teamSize) {
-    const group = paidAgents.splice(0, teamSize);
-    const groupIds = new Set(group.map((a) => a.id));
-    session.free_agents = session.free_agents.filter((a) => !groupIds.has(a.id));
-    const team = {
-      id: newId(data),
-      name: `Free Agents ${session.teams.filter((t) => t.is_auto_grouped).length + 1}`,
-      captain_name: group[0].name,
-      captain_mobile: group[0].mobile,
-      players: group.map((a) => ({ name: a.name })),
-      payment_status: "paid",
-      amount_paid: group.reduce((sum, a) => sum + (a.amount_paid || 0), 0),
-      is_auto_grouped: true,
-      agreement: { agreed: true, agreedAt: new Date().toISOString() },
-      created_at: new Date().toISOString(),
-    };
-    session.teams.push(team);
-  }
-}
-
-
 class Conflict extends Error {}
 
 function capacity(session) {
@@ -51,6 +23,7 @@ function capacity(session) {
 }
 function playerCount(session) {
   const inTeams = session.teams.reduce((sum, t) => sum + (t.players?.length || 0), 0);
+  if (session.tier === "blackcode") return inTeams; // solos don't hold a seat until their team locks in
   const agents = (session.free_agents || []).filter((a) => a.payment_status === "paid").length;
   return inTeams + agents;
 }
@@ -114,7 +87,7 @@ async function recordBooking(checkoutSession, meta) {
       team.players = [...(team.players || []), ...added.map((n) => ({ name: n }))];
       team.amount_paid = Math.round(((Number(team.amount_paid) || 0) + amountPaid) * 100) / 100;
       if (!team.additions) team.additions = [];
-      team.additions.push({ stripe_session_id: checkoutSession.id, players: added, amount_paid: amountPaid, at: now });
+      team.additions.push({ stripe_session_id: checkoutSession.id, players: added, amount_paid: amountPaid, at: now, ...(meta.spot === "1" ? { spot: true, id: newId(data), mobile: meta.spotMobile || "" } : {}) });
     }
     const w = await store.setJSON(KEY, data, { onlyIfMatch: res.etag });
     if (!w.modified) throw new Conflict();
@@ -122,8 +95,11 @@ async function recordBooking(checkoutSession, meta) {
   }
 
   if (meta.bookingType === "agent") {
-    if ((session.free_agents || []).some((a) => a.stripe_session_id === checkoutSession.id)) return false;
-    const full = isReleased(session) || capacity(session) - playerCount(session) < 1;
+    const solo = session.tier === "blackcode";
+    if (findSolo(data, checkoutSession.id)) return false;
+    // A walk-up Joe is taking payment from in person always goes on the list.
+    const full = solo ? meta.spot !== "1" && soloRoom(session) < 1
+      : isReleased(session) || capacity(session) - playerCount(session) < 1;
     if (full) {
       data.refunded.push(checkoutSession.id);
     } else {
@@ -133,13 +109,13 @@ async function recordBooking(checkoutSession, meta) {
         name: meta.agentName || "",
         mobile: meta.agentMobile || "",
         position: meta.agentPosition || "",
+        ...(solo ? { level: meta.agentLevel || "", approved: meta.spot === "1" } : {}),
         payment_status: "paid",
         amount_paid: amountPaid,
         agreement,
         stripe_session_id: checkoutSession.id,
         created_at: now,
       });
-      autoGroupFreeAgents(data, session);
     }
     const w = await store.setJSON(KEY, data, { onlyIfMatch: res.etag });
     if (!w.modified) throw new Conflict();
@@ -201,10 +177,7 @@ export default async (req) => {
     // The run filled up while this person was paying: refund them in full.
     if (refundNeeded && checkoutSession.payment_intent) {
       try {
-        await stripe.refunds.create(
-          { payment_intent: checkoutSession.payment_intent, reason: "requested_by_customer", metadata: { app: "daily-bread", why: "run full" } },
-          { idempotencyKey: `full-refund-${checkoutSession.id}` }
-        );
+        await refundCheckout(stripe, checkoutSession.id, checkoutSession.payment_intent);
       } catch (e) {
         console.error("daily bread refund failed", checkoutSession.id, e);
         return new Response("refund failed, retry", { status: 500 });

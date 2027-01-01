@@ -2,7 +2,8 @@ import Stripe from "stripe";
 import { getStore } from "@netlify/blobs";
 import { isLocked, addStrike, sameSecret, LOCKED_MSG } from "../lib/guard.js";
 import { findCaptainTeam } from "../lib/team.js";
-import { PRICE_PER_HEAD, MIN_PLAYERS, POSITIONS, signupsOpen } from "../lib/open.js";
+import { PRICE_PER_HEAD, MIN_PLAYERS, POSITIONS, signupsOpen, shortName } from "../lib/open.js";
+import { soloRoom, findSolo } from "../lib/solo.js";
 
 const STORE = "dailybread";
 const KEY = "runs";
@@ -23,6 +24,7 @@ function findSession(data, id) {
 }
 function playerCount(session) {
   const inTeams = session.teams.reduce((sum, t) => sum + (t.players?.length || 0), 0);
+  if (session.tier === "blackcode") return inTeams; // solos don't hold a seat until their team locks in
   const agents = (session.free_agents || []).filter((a) => a.payment_status === "paid").length;
   return inTeams + agents;
 }
@@ -43,14 +45,29 @@ export default async (req) => {
       if (checkout.payment_status !== "paid") return json({ ok: false, error: "Payment not completed." }, 402);
       const meta = checkout.metadata || {};
       if (meta.app && meta.app !== APP_TAG) return json({ ok: false, error: "Couldn't find that booking." }, 404);
-      const data = await getStore(STORE).get(KEY, { type: "json" });
+      const data = await getStore(STORE).get(KEY, { type: "json", consistency: "strong" });
       const session = data && data.sessions.find((s) => String(s.id) === String(meta.sessionId));
       if (!session) return json({ ok: false, error: "Run not found." }, 404);
       // A late booking that was refunded because the run filled up.
       if ((data.refunded || []).includes(checkout.id))
-        return json({ ok: false, error: meta.bookingType === "addplayers"
+        return json({ ok: false, error: meta.bookingType === "agent" && session.tier === "blackcode"
+          ? "Your solo entry didn't go ahead this time, so you've been refunded in full. It can take a few days to land."
+          : meta.bookingType === "addplayers"
           ? "Your team or the run filled up or closed just before your payment went through, so you've been refunded in full."
           : "This run filled up or closed just before your payment went through, so you've been refunded in full." }, 409);
+      // Code Black solos: where they're up to. No team, no address, until it's locked in.
+      if (meta.bookingType === "agent" && session.tier === "blackcode") {
+        const { session: run, agent, team } = findSolo(data, checkout.id) || { session };
+        return json({
+          ok: true, tier: "blackcode", bookingType: "solo", name: meta.agentName || "",
+          date: run.date, start_time: run.start_time, end_time: run.end_time,
+          status: team ? "locked" : agent?.approved ? "approved" : "pending",
+          ...(team ? {
+            team: team.name, players: (team.players || []).map((p) => shortName(p.name)),
+            location: run.location || "", location_lat: run.location_lat ?? null, location_lon: run.location_lon ?? null,
+          } : {}),
+        });
+      }
       return json({
         ok: true, tier: session.tier, date: session.date,
         start_time: session.start_time, end_time: session.end_time,
@@ -71,7 +88,7 @@ export default async (req) => {
     const {
       sessionId, bookingType, // "team" | "agent"
       teamName, captainName, captainMobile, players, // team booking
-      agentName, agentMobile, agentPosition, // free agent booking
+      agentName, agentMobile, agentPosition, agentLevel, // solo booking
       code, // Code Black access code, required for blackcode sessions
       agreed, mediaConsent,
     } = body;
@@ -94,9 +111,10 @@ export default async (req) => {
       return json({ ok: false, error: "Sign-ups are closed for this run." }, 403);
     // Solo entries are always part of an open run. For Code Black they're a switch.
     if (bookingType === "agent" && session.tier === "blackcode" && !settings.free_agents_enabled)
-      return json({ ok: false, error: "Free agent entries aren't open right now." }, 403);
+      return json({ ok: false, error: "Solo entries aren't open right now." }, 403);
 
-    if (session.tier === "blackcode") {
+    // Solos don't need the code: every one is approved by hand instead.
+    if (session.tier === "blackcode" && bookingType !== "agent") {
       if (await isLocked(req, "code")) return json({ ok: false, error: LOCKED_MSG }, 429);
       if (!sameSecret(String(code || ""), session.code || "")) {
         await addStrike(req, "code");
@@ -153,14 +171,19 @@ export default async (req) => {
         return json({ ok: false, error: "Name and mobile are required." }, 400);
       if (agentName.length > 60 || agentMobile.length > 20)
         return json({ ok: false, error: "One of the fields is too long." }, 400);
-      if (session.tier !== "blackcode" && !POSITIONS.includes(agentPosition))
+      if (session.tier === "blackcode" && !String(agentLevel || "").trim())
+        return json({ ok: false, error: "Tell us the highest level you've played." }, 400);
+      if (session.tier === "blackcode" && soloRoom(session) < 1)
+        return json({ ok: false, error: "Solo spots are full for this run." }, 400);
+      if (!POSITIONS.includes(agentPosition))
         return json({ ok: false, error: "Pick your position." }, 400);
       headCount = 1;
-      description = `Free agent — ${agentName.trim()}`;
+      description = `${session.tier === "blackcode" ? "Solo player" : "Free agent"} — ${agentName.trim()}`;
       metaExtra = {
         bookingType: "agent",
         agentName: agentName.trim(), agentMobile: agentMobile.trim(),
         ...(POSITIONS.includes(agentPosition) ? { agentPosition } : {}),
+        ...(session.tier === "blackcode" ? { agentLevel: String(agentLevel).trim().slice(0, 80) } : {}),
       };
     } else {
       return json({ ok: false, error: "Unknown booking type." }, 400);
@@ -168,7 +191,7 @@ export default async (req) => {
 
     // Re-check capacity right before charging — the page may be stale.
     const remaining = capacity(session) - playerCount(session);
-    if (remaining < headCount)
+    if (remaining < headCount && !(bookingType === "agent" && session.tier === "blackcode"))
       return json({ ok: false, error: "Not enough spots left for this booking. Please refresh and try again." }, 400);
 
     const stripe = new Stripe(secret);

@@ -29,6 +29,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/spot"
+  to = "/.netlify/functions/spot"
+  status = 200
+
+[[redirects]]
   from = "/open-runs"
   to = "/open-runs.html"
   status = 200

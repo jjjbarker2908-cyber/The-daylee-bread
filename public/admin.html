@@ -91,6 +91,15 @@
   .solo .acts select{width:130px;}
   .go{background:#E8C27A!important;color:#1E0514!important;border-color:#E8C27A!important;}
   .bctb .movebtn,.bctb .delbtn{margin:0;min-height:36px;}
+  .tog{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px;padding:12px 14px;margin-bottom:16px;background:var(--black);border:1px solid var(--line);border-radius:10px;cursor:pointer;position:relative;}
+  .tog b{display:block;font-size:15px;}
+  .tog small{display:block;color:var(--grey);font-size:12.5px;margin-top:3px;}
+  .tog input{position:absolute;opacity:0;width:1px;height:1px;}
+  .tog i{flex:0 0 54px;height:32px;border-radius:16px;background:#3a3a3a;position:relative;transition:background .2s;}
+  .tog i::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s;}
+  .tog input:checked+i{background:var(--green);}
+  .tog input:checked+i::after{transform:translateX(22px);}
+  .tog input:focus-visible+i{outline:2px solid #fff;outline-offset:3px;}
   .spot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;}
   .spot input,.spot select{width:100%;background:var(--black);border:1px solid var(--line);color:#fff;padding:11px 10px;border-radius:6px;font-size:16px;}
   .spot .util{min-height:44px;}
@@ -124,10 +133,10 @@
 
     <div class="create-panel">
       <h3>Site Switches</h3>
+      <label class="tog"><span><b>Code Black solo sign-up</b><small id="sw-agents-s">Off. Players can't see it.</small></span><input type="checkbox" role="switch" id="sw-agents"><i aria-hidden="true"></i></label>
       <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">Code Black is always live. Open runs have their own page and their own link.</div>
       <label class="pot-toggle" style="margin-bottom:10px;"><input type="checkbox" id="sw-open"> Open run page shows runs and takes bookings (for anyone with the link)</label>
       <label class="pot-toggle" style="margin-bottom:10px;"><input type="checkbox" id="sw-tab"> Show the Open Runs tab on the site (turn on when you announce it)</label>
-      <label class="pot-toggle"><input type="checkbox" id="sw-agents"> Code Black: solo players can enter without the code (you approve each one)</label>
       <div class="bar" style="margin-top:14px;">
         <button class="util" data-copy="/">Copy Code Black link</button>
         <button class="util" data-copy="/open-runs">Copy Open Run link</button>
@@ -214,10 +223,12 @@ function applySettings(s){
   document.getElementById("sw-open").checked=!!s.open_enabled;
   document.getElementById("sw-tab").checked=!!s.open_tab;
   document.getElementById("sw-agents").checked=!!s.free_agents_enabled;
+  document.getElementById("sw-agents-s").textContent=s.free_agents_enabled?"On. Players can enter on their own, you approve each one.":"Off. Players can't see it.";
 }
 async function saveSettings(patch){
-  const r=await api("admin-settings",patch);
-  if(r.ok){applySettings(r.settings);toast("Saved");}else toast(r.error||"Couldn't save");
+  const r=await api("admin-settings",patch).catch(()=>({ok:false,error:"No connection. Try again."}));
+  if(r.ok){applySettings(r.settings);toast("Saved");}
+  else{for(const k in patch){const el=document.getElementById({open_enabled:"sw-open",open_tab:"sw-tab",free_agents_enabled:"sw-agents"}[k]);if(el)el.checked=!patch[k];}toast(r.error||"Couldn't save");}
 }
 document.getElementById("sw-open").onchange=e=>saveSettings({open_enabled:e.target.checked});
 document.getElementById("sw-tab").onchange=e=>saveSettings({open_tab:e.target.checked});

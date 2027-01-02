@@ -362,7 +362,10 @@ async function handle(req, rawBody) {
           session.location_lon = Number.isFinite(+location_lon) && location_lon !== null && location_lon !== "" ? +location_lon : null;
         }
         if (hidden != null) session.hidden = !!hidden;
-        if (code != null && session.tier === "blackcode") session.code = code.trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(body.date || "")) session.date = body.date;
+        if (toMinutes(body.start_time) != null) session.start_time = String(body.start_time);
+        if (toMinutes(body.end_time) != null) session.end_time = String(body.end_time);
+        if (code?.trim() && session.tier === "blackcode") session.code = code.trim();
         if (max_teams != null) session.max_teams = Number(max_teams) || 5;
         if (max_players_per_team != null) session.max_players_per_team = Number(max_players_per_team) || 7;
         if (pot_visible != null) session.pot_visible = !!pot_visible;

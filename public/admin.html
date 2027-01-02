@@ -2,237 +2,335 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TDB Admin</title>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0A0507">
+<meta name="robots" content="noindex">
+<title>The Daily Bread — Admin</title>
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#0d0d0d;--panel:#171717;--line:#2a2a2a;--grey:#9a9a9a;--white:#fdebdd;--orange:#ef5236;--silver:#c9c9c9;--green:#3ecf6e;--black:#0a0a0a;}
-  *{box-sizing:border-box;}
-  body{margin:0;background:var(--bg);color:var(--white);font-family:'Archivo',sans-serif;}
-  .wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px;}
-  h1{font-family:'Anton';font-size:22px;text-transform:uppercase;letter-spacing:.5px;margin:0 0 16px;}
-  .gate{max-width:320px;margin:80px auto;text-align:center;}
-  .gate input{width:100%;background:var(--panel);border:1px solid var(--line);color:#fff;padding:12px;border-radius:8px;font-size:15px;margin:12px 0;}
-  .gate button{width:100%;background:var(--orange);color:#0d0d0d;border:none;font-family:'Anton';font-size:13px;letter-spacing:1px;text-transform:uppercase;padding:13px;border-radius:8px;cursor:pointer;}
-  .err{color:var(--orange);font-size:12.5px;min-height:16px;}
-  .util{font-family:'Anton';font-size:12px;letter-spacing:1px;text-transform:uppercase;background:var(--panel);border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:6px;cursor:pointer;}
-  .util.small{padding:7px 12px;font-size:10.5px;}
-  .bar{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap;}
-  .drop{border:1.5px dashed var(--line);border-radius:10px;padding:26px 16px;text-align:center;color:var(--grey);font-size:13px;cursor:pointer;transition:border-color .2s,background .2s;}
-  .drop.over{border-color:var(--orange);background:rgba(239,82,54,.06);color:#fff;}
-  .clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px;}
-  .clip{background:var(--black);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:11.5px;}
-  .clip video{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#000;}
-  .clip.off video{opacity:.35;}
-  .clip .cbar{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 8px;color:var(--grey);}
-  .clip button{background:none;border:none;color:var(--orange);font-size:11.5px;cursor:pointer;padding:0;}
-  .places{position:relative;}
-  .places-list{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#111;border:1px solid var(--line);border-radius:8px;z-index:50;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.6);}
-  .places-list button{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);color:#fff;padding:10px 12px;font-size:13px;cursor:pointer;font-family:inherit;}
-  .places-list button:last-child{border-bottom:none;}
-  .places-list button:hover,.places-list button.on{background:#1f1f1f;}
-  .places-list small{display:block;color:var(--grey);font-size:11.5px;margin-top:2px;}
-  .places-pin{font-size:11px;color:var(--green);margin-top:4px;min-height:14px;}
-  .hidden-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:10.5px;letter-spacing:.5px;background:rgba(239,82,54,.15);color:var(--orange);vertical-align:middle;}
-  .session-card.is-hidden{opacity:.75;border-style:dashed;}
-  .create-panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:20px;}
-  .create-panel h3{font-family:'Anton';font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--orange);margin:0 0 12px;}
-  .cp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;}
-  .cp-grid label{font-size:11px;color:var(--grey);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px;}
-  .cp-grid input,.cp-grid select{width:100%;background:var(--black);border:1px solid var(--line);color:#fff;padding:9px 10px;border-radius:6px;font-size:13.5px;}
-  .cp-actions{margin-top:14px;}
-  .session-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px;}
-  .session-card.blackcode{background:linear-gradient(160deg,#0a0a0a,#1a1a1a);border-color:#3a3a3a;}
-  .sc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
-  .sc-title{font-family:'Anton';font-size:16px;text-transform:uppercase;}
-  .sc-meta{color:var(--grey);font-size:12px;margin-top:3px;}
-  .sc-tier{font-family:'Anton';font-size:10.5px;padding:5px 10px;border-radius:20px;white-space:nowrap;}
-  .sc-tier.open{background:rgba(239,82,54,.15);color:var(--orange);}
-  .sc-tier.blackcode{background:rgba(201,201,201,.12);color:var(--silver);border:1px solid rgba(201,201,201,.3);}
-  .sc-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;}
-  .sc-field{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--grey);}
-  .sc-field input{width:70px;background:var(--black);border:1px solid var(--line);color:#fff;padding:6px 8px;border-radius:5px;font-size:12.5px;}
-  .sc-field input.wide{width:140px;}
-  .pot-line{margin-top:10px;font-size:13px;color:var(--silver);}
-  .pot-toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--grey);cursor:pointer;}
-  .pot-toggle input{width:15px;height:15px;accent-color:var(--silver);cursor:pointer;}
-  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12.5px;}
-  th{text-align:left;color:var(--grey);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;padding:6px 8px;border-bottom:1px solid var(--line);}
-  td{padding:8px;border-bottom:1px solid #1e1e1e;}
-  .pbtn{font-family:'Anton';font-size:10px;padding:5px 9px;border-radius:5px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--grey);}
-  .pbtn.paid{background:rgba(62,207,110,.15);color:var(--green);border-color:var(--green);}
-  .pbtn.unpaid{background:rgba(239,82,54,.15);color:var(--orange);border-color:var(--orange);}
-  .movebtn,.delbtn{font-family:'Anton';font-size:10px;letter-spacing:.5px;text-transform:uppercase;padding:6px 9px;border-radius:5px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--grey);margin-right:6px;}
-  .movebtn:hover,.delbtn:hover{border-color:var(--orange);color:var(--orange);}
-  .badge-agent{font-size:10px;background:rgba(239,82,54,.15);color:var(--orange);padding:2px 7px;border-radius:10px;margin-left:6px;}
-  .empty-row{color:var(--grey);font-size:12px;padding:10px;text-align:center;}
-  .del-session{color:var(--orange);cursor:pointer;text-decoration:underline;font-size:12px;}
-  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:#1c1c1c;border:1px solid var(--line);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;z-index:200;}
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
-  .session-card.openrun{background:linear-gradient(160deg,#2A0710,#1C040B);border-color:rgba(255,123,28,.35);}
-  .openrun .sc-tier.open{background:rgba(255,123,28,.15);color:#FF7B1C;}
-  .tb{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);}
-  .tb h4{font-family:'Anton';font-weight:400;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#FF7B1C;margin:0 0 4px;}
-  .tb .hint{color:var(--grey);font-size:12px;line-height:1.5;margin-bottom:10px;}
-  .solo{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px;}
-  .solo small{color:var(--grey);display:block;margin-top:2px;}
-  .tb select{background:var(--black);border:1px solid var(--line);color:#fff;padding:8px;border-radius:6px;font-size:13px;max-width:100%;}
+  /* Same palette and type as the front page. --acc is gold for Code Black, orange for open runs. */
+  :root{color-scheme:dark;--ink:#0A0507;--panel:#1E0514;--panel-2:#17090F;--well:#120609;--hair:rgba(232,194,122,.18);--hair-2:rgba(232,194,122,.38);
+    --bone:#FDEBDD;--mute:#A8928A;--silver:#C9AFA3;--ember:#EF5236;--gold:#E8C27A;--green:#58C98A;--acc:var(--gold);--acc-grad:linear-gradient(180deg,#F6DDA8,#D9A956);--on-acc:#1E0514;
+    --display:'Anton','Impact','Arial Narrow',sans-serif;--body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;}
+  .openrun{--acc:#FF7B1C;--acc-grad:linear-gradient(180deg,#FF9A4D,#FF7B1C);--on-acc:#1C040B;--hair-2:rgba(255,123,28,.4);}
+  *{box-sizing:border-box;min-width:0;}
+  body{margin:0;min-height:100svh;background:var(--ink);color:var(--bone);font:500 15px/1.5 var(--body);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:hidden;}
+  button,input,select{font-family:inherit;}
+  button{cursor:pointer;}
+  :focus-visible{outline:2px solid var(--bone);outline-offset:2px;}
+  [hidden]{display:none!important;}
+  h1,h2,h3{font-family:var(--display);font-weight:400;text-transform:uppercase;margin:0;line-height:1.05;}
+  .err{color:#FF8A73;font-size:14px;min-height:20px;margin:8px 0;}
+
+  .gate{max-width:360px;margin:0 auto;min-height:90svh;padding:0 20px;display:flex;flex-direction:column;justify-content:center;}
+  .gate h1{font-size:44px;}
+  .gate p{margin:8px 0 22px;color:var(--gold);font-size:11px;font-weight:700;letter-spacing:3px;}
+
+  #app{max-width:1180px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+  .mark{font-family:var(--display);font-size:22px;line-height:1;text-transform:uppercase;}
+  .mark small{display:block;margin-top:6px;font:700 10px var(--body);letter-spacing:3px;color:var(--gold);}
+  .icon{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--panel-2);color:var(--gold);box-shadow:inset 0 0 0 1px var(--hair);}
+  svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .nav{position:fixed;z-index:50;left:0;right:0;bottom:0;display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#14050D;border-top:1px solid var(--hair);}
+  .nav button{flex:1;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:12px;background:none;color:var(--mute);font-size:12px;font-weight:600;}
+  .nav button[aria-current]{color:var(--gold);background:var(--panel);}
+
+  /* Buttons */
+  .util{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border:0;border-radius:12px;background:var(--panel-2);color:var(--bone);font-size:14px;font-weight:600;text-decoration:none;box-shadow:inset 0 0 0 1px var(--hair-2);}
+  .util:active{transform:translateY(1px);}
+  .util:disabled{opacity:.5;}
+  .util.go{background:var(--acc-grad);color:var(--on-acc);font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.5);}
+  .util.big{width:100%;min-height:58px;border-radius:16px;font:400 19px var(--display);letter-spacing:2.5px;text-transform:uppercase;}
+  .util.danger{color:#FF8A73;box-shadow:inset 0 0 0 1px rgba(239,82,54,.45);}
+  .util.plain{background:none;box-shadow:none;color:var(--silver);}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+
+  /* Panels */
+  .card{background:var(--panel);border-radius:22px;padding:20px;margin-bottom:14px;box-shadow:0 0 0 1px var(--hair),inset 0 1px 0 rgba(253,235,221,.08);}
+  .card>h2,.card summary h2{font-size:20px;letter-spacing:.03em;}
+  .h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px;}
+  .h b{color:var(--acc);font-size:13px;font-weight:700;white-space:nowrap;}
+  .hint{color:var(--silver);font-size:14px;margin:4px 0 12px;}
+  .empty{padding:22px 0;text-align:center;color:var(--silver);}
+  details>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;}
+  details>summary::-webkit-details-marker{display:none;}
+  details>summary::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border:solid var(--acc);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s;}
+  details[open]>summary::after{transform:rotate(225deg);}
+
+  /* Run picker */
+  .runs{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:2px 16px;scrollbar-width:none;}
+  .runs::-webkit-scrollbar{display:none;}
+  .runs button{flex:none;min-height:48px;padding:6px 16px;border:0;border-radius:14px;background:var(--well);color:var(--silver);font-size:14px;font-weight:700;text-align:left;line-height:1.3;box-shadow:inset 0 0 0 1px var(--hair);}
+  .runs small{display:block;font-size:12px;font-weight:500;color:var(--mute);}
+  .runs button[aria-pressed=true]{background:var(--panel);color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc);}
+
+  /* Pot card */
+  .potc{padding:22px;border-radius:26px;box-shadow:0 24px 50px rgba(0,0,0,.6),0 0 0 1px var(--hair-2),inset 0 1px 0 rgba(253,235,221,.12);}
+  .potc .title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+  .potc h1{font-size:30px;}
+  .potc .meta{margin-top:6px;color:var(--silver);font-size:14px;}
+  .pill{flex:none;padding:7px 12px;border-radius:99px;font-size:12px;font-weight:700;color:var(--acc);box-shadow:inset 0 0 0 1px var(--hair-2);}
+  .pill.off{color:#FF8A73;box-shadow:inset 0 0 0 1px rgba(239,82,54,.5);}
+  .pot{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:18px 0 16px;}
+  .pot .n{font:400 76px/.95 var(--display);background:linear-gradient(180deg,#FBE7B8,#E8C27A 45%,#A8792E);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .openrun .pot .n{background-image:linear-gradient(180deg,#FFD3AE,#FF7B1C 60%,#C4530A);}
+  .pot p{margin:0 0 6px;text-align:right;color:var(--silver);font-size:13px;}
+  .pot p b{display:block;color:var(--bone);font-size:20px;}
+  .slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:8px;}
+  .slot{height:78px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:var(--well);color:var(--mute);box-shadow:inset 0 0 0 1px rgba(253,235,221,.08);font-size:12px;font-weight:600;}
+  .slot b{font:400 25px/1 var(--display);}
+  .slot.on{background:#2C0C1F;color:var(--acc);box-shadow:inset 0 0 0 1px var(--hair-2);}
+  .money{margin:0;}
+  .money div{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--hair);font-size:14px;color:var(--silver);}
+  .money dd{margin:0;color:var(--bone);font-weight:600;font-variant-numeric:tabular-nums;}
+  .acts2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .acts2 .big{grid-column:1/-1;}
+  .acts2 .util:only-child{grid-column:1/-1;}
+
+  /* People and teams */
+  .solo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-top:1px solid var(--hair);}
+  .solo>span{flex:1 1 150px;font-weight:600;}
+  .solo small{display:block;color:var(--silver);font-size:13px;font-weight:500;}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;}
+  .acts .util{padding:0 14px;}
+  .lbl{margin:16px 0 6px;color:var(--acc);font-size:13px;font-weight:700;}
+  .team{border-top:1px solid var(--hair);}
+  .team summary{min-height:62px;}
+  .team summary>span{flex:1;font:400 19px/1.15 var(--display);text-transform:uppercase;overflow-wrap:anywhere;}
+  .team summary small{display:block;margin-top:4px;font:500 13px var(--body);text-transform:none;color:var(--silver);}
+  .team summary em{font-style:normal;color:var(--acc);font-weight:700;font-size:14px;}
+  .team ul{list-style:none;margin:0;padding:0 0 4px;}
+  .team li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;color:var(--bone);font-size:14px;}
+  .team li a{color:var(--silver);}
+  .team .bar{margin:8px 0 16px;}
+  .tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;font:700 11px var(--body);color:var(--acc);box-shadow:inset 0 0 0 1px var(--hair-2);vertical-align:middle;}
+
+  /* Open run team builder */
+  .tb h4{font:400 20px var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0;}
   .tb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px;}
-  .tb-team{background:var(--black);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;min-width:0;}
-  .tb-team .tn{font-family:'Anton';font-size:16px;text-transform:uppercase;}
-  .tb-team .tm{color:var(--grey);font-size:11.5px;margin:3px 0 8px;}
-  .tb-team .pl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;}
-  .tb-team .pl select{padding:5px;font-size:12px;width:96px;flex:0 0 auto;}
+  .tb-team{background:var(--well);border-radius:14px;padding:14px;box-shadow:inset 0 0 0 1px var(--hair);font-size:14px;}
+  .tn{font:400 19px var(--display);text-transform:uppercase;}
+  .tm{color:var(--silver);font-size:13px;margin:4px 0 8px;}
+  .pl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;}
+  .pl select{width:110px;flex:none;}
   .tb-name{display:flex;gap:6px;}
-  .tb-name select{flex:1;min-width:0;font-weight:800;}
-  .bctb h4{color:#E8C27A;}
-  .solo .acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;}
-  .solo.two{grid-template-columns:minmax(0,1fr) auto;}
-  .solo .acts select{width:130px;}
-  .go{background:#E8C27A!important;color:#1E0514!important;border-color:#E8C27A!important;}
-  .bctb .movebtn,.bctb .delbtn{margin:0;min-height:36px;}
-  .tog{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px;padding:12px 14px;margin-bottom:16px;background:var(--black);border:1px solid var(--line);border-radius:10px;cursor:pointer;position:relative;}
-  .tog b{display:block;font-size:15px;}
-  .tog small{display:block;color:var(--grey);font-size:12.5px;margin-top:3px;}
+  .tb-warn{color:var(--acc);font-size:13px;font-weight:700;margin-top:12px;}
+
+  /* Fields and switches */
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;}
+  .wide{grid-column:1/-1;}
+  .f label,.f>span.l{display:block;margin-bottom:6px;color:var(--silver);font-size:13px;font-weight:600;}
+  input:not([type=checkbox]):not([type=file]),select{width:100%;min-height:46px;padding:0 12px;border:0;border-radius:12px;background:var(--well);color:var(--bone);font-size:16px;font-weight:500;box-shadow:inset 0 0 0 1px var(--hair-2);}
+  input::placeholder{color:var(--mute);}
+  .tog{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:10px 0;cursor:pointer;border-top:1px solid var(--hair);}
+  .tog b{display:block;font-size:15px;font-weight:600;}
+  .tog small{display:block;color:var(--silver);font-size:13px;}
   .tog input{position:absolute;opacity:0;width:1px;height:1px;}
-  .tog i{flex:0 0 54px;height:32px;border-radius:16px;background:#3a3a3a;position:relative;transition:background .2s;}
+  .tog i{position:relative;flex:0 0 54px;height:32px;border-radius:16px;background:#4A3840;transition:background .2s;}
   .tog i::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s;}
   .tog input:checked+i{background:var(--green);}
   .tog input:checked+i::after{transform:translateX(22px);}
-  .tog input:focus-visible+i{outline:2px solid #fff;outline-offset:3px;}
-  .spot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;}
-  .spot input,.spot select{width:100%;background:var(--black);border:1px solid var(--line);color:#fff;padding:11px 10px;border-radius:6px;font-size:16px;}
-  .spot .util{min-height:44px;}
-  #payov{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:300;padding:16px;overflow:auto;}
-  #payov .box{background:#141414;border:1px solid var(--line);border-radius:14px;padding:20px;max-width:360px;width:100%;text-align:center;}
-  #payov h3{font-family:'Anton';font-weight:400;font-size:24px;text-transform:uppercase;margin:0;}
-  #payov p{color:var(--grey);font-size:13px;margin:6px 0 14px;}
-  #payov .qr{background:#fff;border-radius:10px;overflow:hidden;}
-  #payov .qr svg{display:block;width:100%;height:auto;}
-  #payov .state{font-weight:800;font-size:15px;margin:14px 0;color:#E8C27A;}
-  #payov .state.ok{color:var(--green);font-size:20px;}
-  #payov .bar{justify-content:center;margin-top:0;}
-  .tb-warn{color:#FF7B1C;font-size:12.5px;margin-top:10px;}
-  @media (max-width:560px){.session-card{overflow-x:auto;}}
-  #moveov{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:300;padding:20px;}
-  .move-box{background:#141414;border:1px solid var(--line);border-radius:12px;padding:20px;max-width:380px;width:100%;}
-  .move-box select{width:100%;background:var(--black);border:1px solid var(--line);color:#fff;padding:10px;border-radius:6px;margin:12px 0;}
+  .tog input:focus-visible+i{outline:2px solid var(--bone);outline-offset:3px;}
+  .card>.tog:first-of-type{border-top:0;}
+
+  .places{position:relative;}
+  .places-list{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#2A0A1D;border-radius:12px;z-index:60;overflow:hidden;box-shadow:0 16px 36px rgba(0,0,0,.7),0 0 0 1px var(--hair-2);}
+  .places-list button{display:block;width:100%;min-height:48px;text-align:left;background:none;border:0;border-bottom:1px solid var(--hair);color:var(--bone);padding:10px 12px;font-size:14px;}
+  .places-list button:hover,.places-list button.on{background:#3A1028;}
+  .places-list small{display:block;color:var(--silver);font-size:12.5px;}
+  .places-pin{font-size:13px;color:var(--green);margin-top:4px;}
+  .drop{display:grid;place-items:center;min-height:96px;padding:16px;border:1.5px dashed var(--hair-2);border-radius:14px;text-align:center;color:var(--silver);cursor:pointer;}
+  .drop.over{border-color:var(--gold);color:var(--bone);}
+  .clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px;}
+  .clip{background:var(--well);border-radius:14px;overflow:hidden;font-size:13px;}
+  .clip video{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#000;}
+  .clip.off video{opacity:.35;}
+  .cbar{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 10px;color:var(--silver);}
+  .cbar input{width:20px;height:20px;accent-color:var(--gold);}
+  .cbar button{min-height:44px;background:none;border:0;color:#FF8A73;}
+
+  /* Bottom sheet on phones, centred box on bigger screens */
+  .ov{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,5,7,.8);}
+  .sheet{width:100%;max-width:480px;max-height:94svh;overflow:auto;padding:24px 20px calc(20px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:var(--panel);box-shadow:0 0 0 1px var(--hair-2);animation:up .22s ease-out;}
+  @keyframes up{from{transform:translateY(40px);opacity:0;}}
+  .sheet h2{font-size:30px;}
+  .sheet .f{margin-bottom:12px;}
+  .sheet .util.big{margin-top:8px;}
+  .sheet .plain{width:100%;margin-top:6px;}
+  .qr{max-width:300px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;}
+  .qr svg{display:block;width:100%;height:auto;stroke:none;fill:initial;}
+  .state{text-align:center;margin:16px 0;color:var(--gold);font-weight:700;}
+  .state.ok{color:var(--green);font-size:20px;}
+  .toast{position:fixed;z-index:200;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-16px);width:max-content;max-width:calc(100vw - 32px);padding:13px 20px;border-radius:14px;background:var(--bone);color:#1E0514;font-size:14px;font-weight:600;text-align:center;opacity:0;pointer-events:none;transition:.2s;}
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+
+  @media (min-width:900px){
+    #app{padding:30px 40px 60px 250px;}
+    .nav{top:0;right:auto;width:210px;flex-direction:column;gap:6px;padding:110px 14px 20px;border:0;border-right:1px solid var(--hair);}
+    .nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 16px;font-size:15px;}
+    .run{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;align-items:start;}
+    .pot .n{font-size:110px;}
+    .narrow{max-width:640px;}
+    .ov{align-items:center;}
+    .sheet{border-radius:26px;}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="gate" id="gate">
-    <h1>TDB Admin</h1>
-    <input id="gate-key" type="password" placeholder="Admin key">
-    <div class="err" id="gate-err"></div>
-    <button id="enter">Enter</button>
-  </div>
+<form class="gate" id="gate">
+  <h1>The Daily Bread</h1><p>ADMIN</p>
+  <input type="text" name="username" autocomplete="username" value="Daily Bread admin" hidden>
+  <input id="gate-key" type="password" autocomplete="current-password" placeholder="Admin password" aria-label="Admin password">
+  <div class="err" id="gate-err" role="alert"></div>
+  <button class="util go big" id="enter">Enter</button>
+</form>
 
-  <div id="app" style="display:none;">
-    <h1>The Daily Bread — Admin</h1>
+<div id="app" hidden>
+  <header class="top">
+    <div class="mark">The Daily Bread<small>ADMIN</small></div>
+    <button class="icon" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-.6 4M20 5v6h-6"/></svg></button>
+  </header>
 
-    <div class="create-panel">
-      <h3>Site Switches</h3>
-      <label class="tog"><span><b>Code Black solo sign-up</b><small id="sw-agents-s">Off. Players can't see it.</small></span><input type="checkbox" role="switch" id="sw-agents"><i aria-hidden="true"></i></label>
-      <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">Code Black is always live. Open runs have their own page and their own link.</div>
-      <label class="pot-toggle" style="margin-bottom:10px;"><input type="checkbox" id="sw-open"> Open run page shows runs and takes bookings (for anyone with the link)</label>
-      <label class="pot-toggle" style="margin-bottom:10px;"><input type="checkbox" id="sw-tab"> Show the Open Runs tab on the site (turn on when you announce it)</label>
-      <div class="bar" style="margin-top:14px;">
-        <button class="util" data-copy="/">Copy Code Black link</button>
-        <button class="util" data-copy="/open-runs">Copy Open Run link</button>
+  <section id="v-run"><div class="runs" id="runs"></div><div id="run"></div></section>
+
+  <section id="v-new" class="narrow" hidden>
+    <div class="card">
+      <h2>New run</h2>
+      <p class="hint">Court hire can wait until the teams are in.</p>
+      <div class="grid">
+        <div class="f wide"><label for="cp-tier">Type</label><select id="cp-tier"><option value="blackcode" selected>Code Black, $20 a head</option><option value="open">Open run, $20 a head</option></select></div>
+        <div class="f" id="cp-code-f"><label for="cp-code">Access code</label><input id="cp-code" type="text" autocomplete="off" placeholder="e.g. BLACKOUT26"></div>
+        <div class="f"><label for="cp-date">Date</label><input id="cp-date" type="date"></div>
+        <div class="f"><label for="cp-start">Start</label><select id="cp-start"></select></div>
+        <div class="f"><label for="cp-end">End</label><select id="cp-end"></select></div>
+        <div class="f wide"><label for="cp-loc">Location</label><div class="places"><input id="cp-loc" type="text" autocomplete="off" placeholder="Start typing a venue or address"></div><div class="places-pin" id="cp-loc-pin"></div></div>
+        <div class="f"><label for="cp-hire">Court hire ($)</label><input id="cp-hire" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div>
+        <div class="f" id="cp-fee-f"><label for="cp-fee">Admin fee ($)</label><input id="cp-fee" type="number" inputmode="decimal" min="0" step="0.01" value="60"></div>
+        <div class="f"><label for="cp-maxteams">Max teams</label><input id="cp-maxteams" type="number" inputmode="numeric" min="1" value="5"></div>
+        <div class="f"><label for="cp-maxplayers">Max players per team</label><input id="cp-maxplayers" type="number" inputmode="numeric" min="1" value="7"></div>
       </div>
+      <div style="margin-top:14px">
+        <label class="tog" id="cp-door-f" hidden><span><b>Players pay venue entry at the door</b><small>No court hire comes out of the pot.</small></span><input type="checkbox" id="cp-door"><i></i></label>
+        <label class="tog"><span><b>Hide it for now</b><small>You can show it on the site later.</small></span><input type="checkbox" id="cp-hidden"><i></i></label>
+      </div>
+      <div class="err" id="cp-err" role="alert"></div>
+      <button class="util go big" id="cp-create">Create run</button>
     </div>
+  </section>
 
-    <div class="create-panel">
-      <h3>Hero Videos</h3>
-      <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">Loops behind the prize pot on the landing page. A random live clip plays on each visit. Short (5–10 sec), no sound, under 4 MB.</div>
-      <label class="drop" id="drop">Drag videos here or tap to choose<input type="file" id="drop-input" accept="video/mp4,video/webm,video/quicktime" multiple hidden></label>
+  <section id="v-win" class="narrow" hidden>
+    <div class="card"><div class="h"><h2>Took the bread</h2><b id="wc-count"></b></div><div id="wc-list"></div></div>
+    <div class="card">
+      <h2>Add a past winner</h2>
+      <p class="hint">For runs on the site, pick the winners on the run itself.</p>
+      <div class="grid">
+        <div class="f wide"><label for="wc-name">Team name</label><input id="wc-name" type="text" placeholder="e.g. West"></div>
+        <div class="f"><label for="wc-date">Date</label><input id="wc-date" type="date"></div>
+        <div class="f"><label for="wc-tier">Wall</label><select id="wc-tier"><option value="blackcode">Code Black</option><option value="open">Open run</option></select></div>
+      </div>
+      <div class="bar"><button class="util go" id="wc-add">Add to the wall</button></div>
+    </div>
+  </section>
+
+  <section id="v-site" class="narrow" hidden>
+    <div class="card">
+      <h2>What's showing</h2>
+      <label class="tog"><span><b>Code Black solo sign-up</b><small>Players enter without the code. You approve each one.</small></span><input type="checkbox" role="switch" data-sw="free_agents_enabled"><i></i></label>
+      <label class="tog"><span><b>Open run bookings</b><small>The open run page shows runs and takes bookings.</small></span><input type="checkbox" role="switch" data-sw="open_enabled"><i></i></label>
+      <label class="tog"><span><b>Open Runs tab</b><small>Turn on when you announce it.</small></span><input type="checkbox" role="switch" data-sw="open_tab"><i></i></label>
+      <div class="bar"><button class="util" data-copy="/">Copy Code Black link</button><button class="util" data-copy="/open-runs">Copy open run link</button></div>
+    </div>
+    <div class="card">
+      <h2>Background videos</h2>
+      <p class="hint">One plays behind the pot on each visit. Keep them 5 to 10 seconds and under 4 MB.</p>
+      <label class="drop" id="drop"><span>Tap to add a video, or drop it here</span><input type="file" id="drop-input" accept="video/mp4,video/webm,video/quicktime" multiple hidden></label>
       <div class="clips" id="clips"></div>
     </div>
+  </section>
 
-    <div class="create-panel">
-      <h3>Winners Wall</h3>
-      <div style="color:var(--grey);font-size:12px;margin:-4px 0 12px;">After each run, pick the winners on that run's card below ("Took the bread"). To add a past winner from before the site, type it here.</div>
-      <div class="cp-grid">
-        <div><label>Team name</label><input id="wc-name" type="text" placeholder="e.g. West"></div>
-        <div><label>Date of the run</label><input id="wc-date" type="date"></div>
-        <div><label>Which wall</label><select id="wc-tier"><option value="blackcode">Code Black</option><option value="open">Open Run</option></select></div>
-      </div>
-      <div class="cp-actions"><button class="util" id="wc-add">Add to the wall</button></div>
-      <div id="wc-list" style="margin-top:12px;"></div>
-    </div>
-
-    <div class="create-panel">
-      <h3>New Session</h3>
-      <div class="cp-grid">
-        <div><label>Tier</label>
-          <select id="cp-tier">
-            <option value="blackcode" selected>Code Black — $20/head</option>
-            <option value="open">Open Run — $20/head</option>
-          </select>
-        </div>
-        <div id="cp-code-f"><label>Access Code</label><input id="cp-code" type="text" placeholder="e.g. BLACKOUT26"></div>
-        <div><label>Date</label><input id="cp-date" type="date"></div>
-        <div><label>Start Time</label><select id="cp-start"></select></div>
-        <div><label>End Time</label><select id="cp-end"></select></div>
-        <div><label>Location</label><div class="places"><input id="cp-loc" type="text" autocomplete="off" placeholder="Start typing a venue or address"></div><div class="places-pin" id="cp-loc-pin"></div></div>
-        <div><label>Court Hire ($)</label><input id="cp-hire" type="number" min="0" step="0.01" value="0" placeholder="Enter once teams are confirmed"></div>
-        <div id="cp-fee-f"><label>Admin Fee ($, flat)</label><input id="cp-fee" type="number" min="0" step="0.01" value="60"></div>
-        <div><label>Max Teams</label><input id="cp-maxteams" type="number" min="1" value="5"></div>
-        <div><label>Max Players Per Team</label><input id="cp-maxplayers" type="number" min="1" value="7"></div>
-      </div>
-      <label class="pot-toggle" id="cp-door-f" style="margin-top:12px;display:none;"><input type="checkbox" id="cp-door"> Players pay venue entry at the door, so no court hire comes out of the pot</label>
-      <label class="pot-toggle" style="margin-top:12px;"><input type="checkbox" id="cp-hidden"> Hide from the main page for now (you can show it later)</label>
-      <div class="cp-actions"><button class="util" id="cp-create">Create Session</button></div>
-    </div>
-
-    <div id="sessionlist"><div class="empty-row">Loading…</div></div>
-
-    <div class="bar">
-      <button class="util" id="refresh">Refresh</button>
-    </div>
-  </div>
+  <nav class="nav" aria-label="Admin">
+    <button data-v="run" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.5 5.8c3.5 3.4 3.5 9 0 12.4M18.500 5.800c-3.500 3.400-3.500 9 0 12.400"/></svg>Runs</button>
+    <button data-v="new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New run</button>
+    <button data-v="win"><svg viewBox="0 0 24 24"><path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z"/></svg>Winners</button>
+    <button data-v="site"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg>Site</button>
+  </nav>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 const API="/api/runs";
-let KEY="", SESSIONS=[], CHAMPS=[], NAMES=[];
-
-function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("show");clearTimeout(window._t);window._t=setTimeout(()=>el.classList.remove("show"),1400);}
+let KEY="", SESSIONS=[], CHAMPS=[], NAMES=[], SET={}, CUR=null, VIEW="run", last="";
+const $=id=>document.getElementById(id);
+const money=n=>"$"+Number(n||0).toFixed(2).replace(/\.00$/,"");
+const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+const today=()=>new Date().toLocaleDateString("en-CA");
+function escA(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function fmtDate(s){if(!s)return"";return new Date(s+"T00:00:00").toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"});}
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(window._t);window._t=setTimeout(()=>el.classList.remove("show"),Math.max(1800,t.length*55));}
+let _armed={};
+function twice(key,msg){ // tap again within 4s to go ahead
+  if(_armed.key===key&&Date.now()-_armed.at<4000){_armed={};return true;}
+  _armed={key,at:Date.now()};toast(msg);return false;
+}
+const NONET={ok:false,error:"No connection. Try again."};
 async function api(action,body){
-  const isGet=(action==="admin-list"||!action);
-  const r=await fetch(API+(action?"?action="+action:""),{
-    method:isGet?"GET":"POST",
-    headers:{"content-type":"application/json","x-admin-key":KEY},
-    body:isGet?undefined:JSON.stringify(body||{})
-  });
-  return r.json();
+  return fetch(API+"?action="+action,{method:"POST",headers:{"content-type":"application/json","x-admin-key":KEY},body:JSON.stringify(body||{})}).then(r=>r.json()).catch(()=>NONET);
 }
-async function load(){
-  const url=API+"?action=admin-list";
-  const r=await fetch(url,{headers:{"x-admin-key":KEY}}).then(x=>x.json());
-  SESSIONS=r.sessions||[];
-  CHAMPS=r.champions||[];
-  NAMES=r.names||[];
-  applySettings(r.settings);
-  render();
+function take(r){ SESSIONS=r.sessions||[];CHAMPS=r.champions||[];NAMES=r.names||[];SET=r.settings||{};last=JSON.stringify([SESSIONS,CHAMPS,SET]); }
+async function load(quiet){
+  const r=await fetch(API+"?action=admin-list",{headers:{"x-admin-key":KEY}}).then(x=>x.json()).catch(()=>NONET);
+  if(!r.ok){if(quiet!==true)toast(r.error);return;}
+  // Quiet checks only redraw when something changed and you're not mid-edit.
+  if(quiet===true&&(JSON.stringify([r.sessions||[],r.champions||[],r.settings||{}])===last||/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)))return;
+  take(r);render();
 }
-function applySettings(s){
-  s=s||{};
-  document.getElementById("sw-open").checked=!!s.open_enabled;
-  document.getElementById("sw-tab").checked=!!s.open_tab;
-  document.getElementById("sw-agents").checked=!!s.free_agents_enabled;
-  document.getElementById("sw-agents-s").textContent=s.free_agents_enabled?"On. Players can enter on their own, you approve each one.":"Off. Players can't see it.";
+setInterval(()=>{if(KEY&&!$("app").hidden&&!document.hidden)load(true);},20000);
+document.addEventListener("visibilitychange",()=>{if(KEY&&!$("app").hidden&&!document.hidden)load(true);});
+
+$("gate").onsubmit=async e=>{
+  e.preventDefault();
+  KEY=$("gate-key").value.trim();
+  const r=await fetch(API+"?action=admin-list",{headers:{"x-admin-key":KEY}}).then(x=>x.json()).catch(()=>NONET);
+  if(!r.ok){$("gate-err").textContent=r.error&&r.error!=="unauthorized"?r.error:"Wrong password.";return;}
+  take(r);$("gate").hidden=true;$("app").hidden=false;render();loadClips();
+};
+function go(v){
+  VIEW=v;
+  for(const b of document.querySelectorAll(".nav button")){b.toggleAttribute("aria-current",b.dataset.v===v);$("v-"+b.dataset.v).hidden=b.dataset.v!==v;}
+  scrollTo(0,0);
 }
-async function saveSettings(patch){
-  const r=await api("admin-settings",patch).catch(()=>({ok:false,error:"No connection. Try again."}));
-  if(r.ok){applySettings(r.settings);toast("Saved");}
-  else{for(const k in patch){const el=document.getElementById({open_enabled:"sw-open",open_tab:"sw-tab",free_agents_enabled:"sw-agents"}[k]);if(el)el.checked=!patch[k];}toast(r.error||"Couldn't save");}
+document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+$("refresh").onclick=()=>load().then(()=>toast("Up to date"));
+
+// Any site switch, wherever it's shown.
+document.addEventListener("change",async e=>{
+  const k=e.target.dataset?.sw; if(!k)return;
+  const r=await api("admin-settings",{[k]:e.target.checked});
+  if(r.ok)SET=r.settings;
+  toast(r.ok?(SET[k]?"Turned on":"Turned off"):r.error||"Couldn't save");
+  syncSwitches();
+});
+function syncSwitches(){document.querySelectorAll("[data-sw]").forEach(i=>i.checked=!!SET[i.dataset.sw]);}
+document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copy(location.origin+b.dataset.copy,"Link copied"));
+function copy(text,done){navigator.clipboard.writeText(text).then(()=>toast(done),()=>toast(text));}
+
+// ---- Sheets ----
+function sheet(html,cls=""){
+  const ov=document.createElement("div");ov.className="ov "+cls;
+  ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
+  const back=document.activeElement;
+  ov.close=()=>{if(!ov.isConnected)return;ov.remove();document.removeEventListener("keydown",esc);back?.focus?.({preventScroll:true});ov.onclosed?.();};
+  const esc=e=>{if(e.key==="Escape")ov.close();};
+  document.addEventListener("keydown",esc);
+  ov.onclick=e=>{if(e.target===ov||e.target.closest("[data-close]"))ov.close();};
+  document.body.appendChild(ov);
+  return ov;
 }
-document.getElementById("sw-open").onchange=e=>saveSettings({open_enabled:e.target.checked});
-document.getElementById("sw-tab").onchange=e=>saveSettings({open_tab:e.target.checked});
-document.getElementById("sw-agents").onchange=e=>saveSettings({free_agents_enabled:e.target.checked});
 
 // ---- Hero videos ----
 const HERO_API="/api/hero";
@@ -244,21 +342,16 @@ function renderClips(clips){
   const box=document.getElementById("clips");
   box.innerHTML=clips.length?clips.map(c=>`<div class="clip ${c.active===false?'off':''}">
       <video src="${HERO_API}?id=${c.id}" muted loop playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause()"></video>
-      <div class="cbar"><label style="display:flex;gap:5px;align-items:center;cursor:pointer;"><input type="checkbox" data-live="${c.id}" ${c.active===false?'':'checked'}> Live</label>
+      <div class="cbar"><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" data-live="${c.id}" ${c.active===false?'':'checked'}> Live</label>
       <span>${(c.size/1048576).toFixed(1)} MB</span><button data-del="${c.id}">Delete</button></div></div>`).join("")
-    :'<div style="color:var(--grey);font-size:12px;">No clips yet. The landing page stays plain black until you add one.</div>';
+    :'<p class="hint">No videos yet. The page stays plain black until you add one.</p>';
   box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>clipAction("delete",{id:b.dataset.del}));
   box.querySelectorAll("[data-live]").forEach(i=>i.onchange=()=>clipAction("toggle",{id:i.dataset.live,active:i.checked}));
 }
 async function clipAction(action,body){
-  if(action==="delete"&&!confirmDelete())return;
+  if(action==="delete"&&!twice("clip"+body.id,"Tap delete again to remove it"))return;
   const r=await fetch(HERO_API+"?action="+action,{method:"POST",headers:{"content-type":"application/json","x-admin-key":KEY},body:JSON.stringify(body)}).then(x=>x.json());
   if(r.ok){renderClips(r.clips);toast(action==="delete"?"Deleted":"Saved");}else toast(r.error||"Couldn't save");
-}
-let _delArmed=0;
-function confirmDelete(){ // tap Delete twice within 3s (no browser pop-ups)
-  if(Date.now()-_delArmed<3000){_delArmed=0;return true;}
-  _delArmed=Date.now();toast("Tap delete again to remove");return false;
 }
 async function uploadClips(files){
   for(const f of files){
@@ -276,91 +369,117 @@ async function uploadClips(files){
   drop.addEventListener("drop",e=>uploadClips([...e.dataTransfer.files].filter(f=>f.type.startsWith("video/"))));
 })();
 
-document.getElementById("enter").onclick=async()=>{
-  KEY=document.getElementById("gate-key").value.trim();
-  const err=document.getElementById("gate-err");
-  try{
-    const r=await fetch(API+"?action=admin-list",{headers:{"x-admin-key":KEY}}).then(x=>x.json());
-    if(!r.ok){err.textContent=r.error&&r.error!=="unauthorized"?r.error:"Wrong admin key.";return;}
-    SESSIONS=r.sessions||[];
-    CHAMPS=r.champions||[];
-    NAMES=r.names||[];
-    applySettings(r.settings);
-    document.getElementById("gate").style.display="none";
-    document.getElementById("app").style.display="block";
-    render();
-    loadClips();
-  }catch(e){err.textContent="Couldn't connect. Try again.";}
+
+// ---- New run ----
+$("cp-tier").onchange=e=>{const open=e.target.value==="open";$("cp-code-f").hidden=open;$("cp-fee-f").hidden=open;$("cp-door-f").hidden=!open;};
+$("cp-create").onclick=async()=>{
+  const v=id=>$(id).value.trim(), err=m=>{$("cp-err").textContent=m;};
+  const tier=v("cp-tier"), loc=$("cp-loc");
+  err("");
+  if(!v("cp-date"))return err("Pick a date.");
+  if(tier==="blackcode"&&!v("cp-code"))return err("Code Black needs an access code.");
+  const a=timeToMin(v("cp-start")), b=timeToMin(v("cp-end"));
+  if(b<=a&&b>360)return err("The end time needs to be after the start.");
+  $("cp-create").disabled=true;
+  const r=await api("admin-create-session",{tier,code:v("cp-code"),date:v("cp-date"),start_time:v("cp-start"),end_time:v("cp-end"),location:v("cp-loc"),location_lat:loc.dataset.lat||null,location_lon:loc.dataset.lon||null,
+    hidden:$("cp-hidden").checked,court_hire:+v("cp-hire")||0,admin_fee:+v("cp-fee")||0,max_teams:+v("cp-maxteams")||5,max_players_per_team:+v("cp-maxplayers")||7,door_entry:$("cp-door").checked});
+  $("cp-create").disabled=false;
+  if(!r.ok)return err(r.error||"Couldn't create the run.");
+  for(const id of["cp-code","cp-date","cp-loc"])$(id).value="";
+  delete loc.dataset.lat;delete loc.dataset.lon;$("cp-loc-pin").textContent="";
+  CUR=r.session.id;toast("Run created");go("run");load();
 };
 
-function fmtDate(s){if(!s)return"";const d=new Date(s+"T00:00:00");return d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"});}
-
-document.getElementById("cp-tier").onchange=e=>{
-  const open=e.target.value==="open";
-  document.getElementById("cp-code-f").style.display=open?"none":"";
-  document.getElementById("cp-fee-f").style.display=open?"none":"";
-  document.getElementById("cp-door-f").style.display=open?"":"none";
-};
-document.getElementById("cp-create").onclick=async()=>{
-  const tier=document.getElementById("cp-tier").value;
-  const code=document.getElementById("cp-code").value.trim();
-  const date=document.getElementById("cp-date").value;
-  const start_time=document.getElementById("cp-start").value.trim();
-  const end_time=document.getElementById("cp-end").value.trim();
-  const locEl=document.getElementById("cp-loc");
-  const location=locEl.value.trim();
-  const location_lat=locEl.dataset.lat||null, location_lon=locEl.dataset.lon||null;
-  const hidden=document.getElementById("cp-hidden").checked;
-  const court_hire=+document.getElementById("cp-hire").value||0;
-  const admin_fee=+document.getElementById("cp-fee").value||0;
-  const max_teams=+document.getElementById("cp-maxteams").value||5;
-  const max_players_per_team=+document.getElementById("cp-maxplayers").value||7;
-  if(!date||!start_time||!end_time){alert("Please fill in date and times.");return;}
-  if(tier==="blackcode"&&!code){alert("Code Black sessions need an access code.");return;}
-  if(timeToMin(end_time)<=timeToMin(start_time)&&timeToMin(end_time)>360){alert("The end time needs to be after the start time.");return;}
-  const r=await api("admin-create-session",{tier,code,date,start_time,end_time,location,location_lat,location_lon,hidden,court_hire,admin_fee,max_teams,max_players_per_team,door_entry:document.getElementById("cp-door").checked});
-  if(r.ok){toast("Session created");load();}
-  else alert(r.error||"Couldn't create session.");
-};
-
-function crownRow(s){
-  const c=CHAMPS.find(x=>x.session_id===s.id);
-  if(c) return `<div class="pot-line" style="margin-top:10px;">Took the bread: <b style="color:#E8C27A">${escA(c.team_name)}</b> <button class="util small" data-uncrown="${c.id}" style="margin-left:8px;">Remove</button></div>`;
-  if(s.tier!=="blackcode"){
-    if(!s.lineup.released) return "";
-    return `<div class="sc-field" style="margin-top:10px;">Took the bread:
-      <select data-crownpick="${s.id}" style="background:var(--black);border:1px solid var(--line);color:#fff;padding:6px 8px;border-radius:5px;"><option value="">Pick the winners…</option>${s.lineup.teams.map(t=>`<option value="${t.key}">${escA(t.name)}</option>`).join("")}</select>
-      <button class="util small" data-crown="${s.id}">Put them on the wall</button></div>`;
-  }
-  if(!s.teams.length) return "";
-  return `<div class="sc-field" style="margin-top:10px;">Took the bread:
-    <select data-crownpick="${s.id}" style="background:var(--black);border:1px solid var(--line);color:#fff;padding:6px 8px;border-radius:5px;"><option value="">Pick the winners…</option>${s.teams.map(t=>`<option value="${t.id}">${escA(t.name)}</option>`).join("")}</select>
-    <button class="util small" data-crown="${s.id}">Put them on the wall</button></div>`;
-}
-async function crown(body){
-  const r=await api("admin-crown",body);
-  if(r.ok){CHAMPS=r.champions;toast("On the wall");render();}else toast(r.error||"Couldn't save");
-}
-let _unArmed=0;
-async function uncrown(id){
-  if(Date.now()-_unArmed>3000){_unArmed=Date.now();toast("Tap remove again to take them off the wall");return;}
-  _unArmed=0;
-  const r=await api("admin-uncrown",{id});
-  if(r.ok){CHAMPS=r.champions;toast("Removed");render();}else toast(r.error||"Couldn't save");
-}
+// ---- Winners ----
+async function crown(body){const r=await api("admin-crown",body);if(r.ok)CHAMPS=r.champions;toast(r.ok?"On the wall":r.error||"Couldn't save");render();return r.ok;}
+async function uncrown(id){if(!twice("u"+id,"Tap again to take them off the wall"))return;const r=await api("admin-uncrown",{id});if(r.ok)CHAMPS=r.champions;toast(r.ok?"Removed":r.error||"Couldn't save");render();}
 function renderChamps(){
-  const box=document.getElementById("wc-list");
-  box.innerHTML=CHAMPS.length?CHAMPS.map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px;">
-      <span><b style="color:#E8C27A">${escA(c.team_name)}</b> took the bread · ${fmtDate(c.date)} · ${c.tier==="open"?"Open Run":"Code Black"}</span>
-      <button class="util small" data-uncrown="${c.id}">Remove</button></div>`).join("")
-    :'<div style="color:var(--grey);font-size:12px;">No winners yet. The wall stays hidden on the site until you add one.</div>';
-  box.querySelectorAll("[data-uncrown]").forEach(b=>b.onclick=()=>uncrown(+b.dataset.uncrown));
+  $("wc-count").textContent=CHAMPS.length||"";
+  $("wc-list").innerHTML=CHAMPS.map(c=>`<div class="solo"><span><span class="tn">${escA(c.team_name)}</span><small>${fmtDate(c.date)} · ${c.tier==="open"?"Open run":"Code Black"}</small></span><button class="util danger" data-uncrown="${c.id}">Remove</button></div>`).join("")||'<p class="empty">No winners yet. The wall stays hidden on the site until you add one.</p>';
+  $("wc-list").querySelectorAll("[data-uncrown]").forEach(b=>b.onclick=()=>uncrown(+b.dataset.uncrown));
 }
-document.getElementById("wc-add").onclick=()=>{
-  const team_name=document.getElementById("wc-name").value.trim(), date=document.getElementById("wc-date").value;
-  if(!team_name||!date){toast("Add the team name and the date");return;}
-  crown({team_name,date,tier:document.getElementById("wc-tier").value}).then(()=>{document.getElementById("wc-name").value="";});
+$("wc-add").onclick=async()=>{
+  const team_name=$("wc-name").value.trim(),date=$("wc-date").value;
+  if(!team_name||!date)return toast("Add the team name and the date");
+  if(await crown({team_name,date,tier:$("wc-tier").value}))$("wc-name").value="";
 };
+function crownCard(s){
+  const c=CHAMPS.find(x=>x.session_id===s.id), sides=s.tier==="blackcode"?s.teams.map(t=>[t.id,t.name]):s.lineup.released?s.lineup.teams.map(t=>[t.key,t.name]):[];
+  if(!c&&(s.date>today()||!sides.length))return"";
+  return `<div class="card"><h2>Took the bread</h2>${c?`<div class="solo" style="border:0"><span class="tn" style="color:var(--acc)">${escA(c.team_name)}</span><button class="util danger" data-uncrown="${c.id}">Remove</button></div>`
+    :`<div class="solo" style="border:0"><select data-crownpick style="flex:1 1 180px" aria-label="Winners"><option value="">Who won?</option>${sides.map(([v,n])=>`<option value="${v}">${escA(n)}</option>`).join("")}</select><button class="util go" data-crown="${s.id}">Put them on the wall</button></div>`}</div>`;
+}
+
+// ---- Code Black solos ----
+function soloCard(s){
+  const paid=s.free_agents.filter(a=>a.payment_status==="paid"), wait=paid.filter(a=>!a.approved), ok=paid.filter(a=>a.approved);
+  const room=s.teams.filter(t=>t.player_count<s.max_players_per_team), slots=s.max_teams-s.teams.length, n=Math.max(0,Math.min(Math.floor(ok.length/5),slots));
+  const who=a=>`<span>${escA(a.name)}<small>${[a.position,a.level,a.mobile,a.tap?"Paid by tap":""].filter(Boolean).map(escA).join(" · ")}</small></span>`;
+  const refund=(a,t)=>`<button class="util danger" data-solorefund="${a.id}" ${a.tap?'data-tap="1"':""}>${a.tap?"Remove":t}</button>`;
+  const hint=!slots?"All the team spots are taken. Add solos to a team with room, or refund them.":ok.length<5?`${ok.length} approved. ${5-ok.length} more and you can lock in a team.`:`${ok.length} approved. That's enough for ${n===1?"a random team":n+" random teams"}.`;
+  return `<div class="card"><div class="h"><h2>Solo players</h2>${paid.length?`<b>${paid.length} waiting</b>`:""}</div>
+    <label class="tog" style="border:0"><span><b>Solo sign-up</b><small>Lets players enter without the code.</small></span><input type="checkbox" role="switch" data-sw="free_agents_enabled"><i></i></label>
+    ${wait.length?`<div class="lbl">Needs your approval</div>${wait.map(a=>`<div class="solo">${who(a)}<div class="acts"><button class="util go" data-soloapprove="${a.id}">Approve</button>${refund(a,"Decline")}</div></div>`).join("")}`:""}
+    ${ok.length?`<div class="lbl">Approved, no team yet</div>${ok.map(a=>`<div class="solo">${who(a)}<div class="acts">${room.length?`<select data-soloplace="${a.id}" style="width:150px" aria-label="Put ${escA(a.name)} in a team"><option value="">Put in team</option>${room.map(t=>`<option value="${t.id}">${escA(t.name)} (${t.player_count})</option>`).join("")}</select>`:""}${refund(a,"Refund")}</div></div>`).join("")}`:""}
+    ${paid.length?`<p class="hint" style="margin-top:14px">${hint} ${money(s.solo_held)} is held, and joins the pot once they're in a team.</p>${n?`<button class="util go big" data-solodraw>Lock in random team${n===1?"":"s"}</button>`:""}<div class="bar"><button class="util danger" data-solorefundall>Refund everyone waiting</button></div>`:""}
+  </div>`;
+}
+const phone=m=>String(m||"").replace(/[^\d+]/g,"");
+const isApple=()=>/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+// Opens a ready-written group text on your phone. iPhones and Androids want different links.
+function smsLink(s,t){
+  const nums=t.solos.map(a=>phone(a.mobile)).filter(Boolean).join(",");
+  const msg=encodeURIComponent(`THE DAILY BREAD · Code Black\nYou're in. Your team is ${t.name}: ${t.players.map(p=>p.name).join(", ")}.\n${fmtDate(s.date)}, ${s.start_time} to ${s.end_time}${s.location?`\n${s.location}`:""}\nKeep the address to yourself.`);
+  return isApple()?`sms:/open?addresses=${nums}&body=${msg}`:`sms:${nums}?body=${msg}`;
+}
+async function soloAct(action,body){
+  const r=await api("admin-solo-"+action,{id:CUR,...body});
+  if(r.ok)swap(r.session);
+  toast(r.ok?r.note:r.error||"Couldn't save");render();return r.ok;
+}
+function swap(x){const i=SESSIONS.findIndex(s=>s.id===x.id);if(i>-1)SESSIONS[i]=x;last="";}
+
+// ---- Take a payment ----
+function payForm(s){
+  const room=s.teams.filter(t=>t.player_count<s.max_players_per_team);
+  const ov=sheet(`<h2>Take a payment</h2><p class="hint">${money(s.price_per_head)} for one extra player.</p>
+    <div class="f"><label for="py-team">Team</label><select id="py-team"><option value="">Pick a team</option>${room.map(t=>`<option value="${t.id}">${escA(t.name)} (${t.player_count} of ${s.max_players_per_team})</option>`).join("")}<option value="solo">No team yet</option></select></div>
+    <div class="f"><label for="py-name">Player name</label><input id="py-name" type="text" maxlength="40" autocomplete="off"></div>
+    <div class="f"><label for="py-mobile">Mobile (optional)</label><input id="py-mobile" type="tel" maxlength="20" autocomplete="off"></div>
+    <div class="err" id="py-err" role="alert"></div>
+    <button class="util go big" id="py-code">Show pay code</button>
+    <p class="hint" style="margin:8px 0 16px">They scan it, pay on their phone and get added for you.</p>
+    <button class="util" id="py-tap" style="width:100%">They tapped my phone, add them</button>
+    <p class="hint" style="margin:8px 0 0">Take the ${money(s.price_per_head)} in the Stripe app first.</p>
+    <button class="util plain" data-close>Cancel</button>`,"payov");
+  const q=id=>ov.querySelector("#"+id), err=m=>{q("py-err").textContent=m;};
+  const read=()=>{const d={id:s.id,teamId:q("py-team").value,name:q("py-name").value.trim(),mobile:q("py-mobile").value.trim()};err(!d.teamId?"Pick a team.":!d.name?"Type the player's name.":"");return d.teamId&&d.name?d:null;};
+  q("py-tap").onclick=async()=>{const d=read();if(!d||!twice("tap"+d.teamId+d.name,"Did Stripe say it went through? Tap again to add them"))return;q("py-tap").disabled=true;if(await soloAct("tapped",d))ov.close();else q("py-tap").disabled=false;};
+  q("py-code").onclick=async()=>{
+    const d=read();if(!d)return;q("py-code").disabled=true;
+    const r=await fetch("/api/spot",{method:"POST",headers:{"content-type":"application/json","x-admin-key":KEY},body:JSON.stringify(d)}).then(x=>x.json()).catch(()=>NONET);
+    q("py-code").disabled=false;
+    if(!r.ok)return err(r.error||"Couldn't make the code.");
+    payCode(ov,d,r,s.teams.find(t=>t.id===+d.teamId));
+  };
+}
+async function payCode(ov,d,r,team){
+  ov.onclick=e=>{if(e.target.closest("[data-close]"))ov.close();}; // a stray tap shouldn't close the code
+  ov.onclosed=()=>load();
+  ov.firstElementChild.innerHTML=`<h2>${escA(d.name)}, ${money(r.amount)}</h2><p class="hint">${team?"Joining "+escA(team.name):"No team yet"}. Scan with a phone camera to pay.</p><div class="qr">${r.qr}</div><div class="state" role="status">Waiting for payment…</div><button class="util" id="pay-share" style="width:100%">Send a link instead</button><button class="util plain" data-close>Close</button>`;
+  ov.querySelector("#pay-share").onclick=async()=>{
+    try{if(navigator.share){await navigator.share({text:`${d.name}, pay ${money(r.amount)} for The Daily Bread: ${r.link}`});return;}}catch(x){if(x?.name==="AbortError")return;}
+    copy(r.link,"Link copied");
+  };
+  while(ov.isConnected){
+    await new Promise(z=>setTimeout(z,3000));
+    if(!ov.isConnected||document.hidden)continue;
+    const p=await fetch("/api/create-checkout?cs="+encodeURIComponent(r.cs)).then(async x=>({code:x.status,...await x.json()})).catch(()=>({}));
+    const st=ov.querySelector(".state");
+    if(p.ok){st.textContent=`Paid. ${d.name} is in`;st.classList.add("ok");ov.querySelector("#pay-share").remove();ov.querySelector("[data-close]").textContent="Done";return;}
+    if(p.code===409){st.textContent="The team filled up first, so they've been refunded.";return;}
+  }
+}
 
 // ---- Open run: rate solos, build balanced teams, tweak, announce ----
 function teamBuilder(s){
@@ -374,251 +493,131 @@ function teamBuilder(s){
     const avg=mine.length?(mine.reduce((x,a)=>x+(a.rating||3),0)/mine.length).toFixed(1):null;
     const others=new Set(L.teams.filter(x=>x!==t).map(x=>x.name));
     return `<div class="tb-team">
-      ${t.pool?`<div class="tb-name"><select data-tname="${t.key}" data-sid="${s.id}" aria-label="Team name">${[...new Set([t.name,...NAMES])].filter(x=>!others.has(x)).map(x=>`<option ${x===t.name?"selected":""}>${escA(x)}</option>`).join("")}</select><button class="util small" data-newname="${t.key}" data-sid="${s.id}">New name</button></div>`:`<div class="tn">${escA(t.name)}</div>`}
+      ${t.pool?`<div class="tb-name"><select data-tname="${t.key}" data-sid="${s.id}" aria-label="Team name">${[...new Set([t.name,...NAMES])].filter(x=>!others.has(x)).map(x=>`<option ${x===t.name?"selected":""}>${escA(x)}</option>`).join("")}</select><button class="util" data-newname="${t.key}" data-sid="${s.id}">New name</button></div>`:`<div class="tn">${escA(t.name)}</div>`}
       <div class="tm">${n} player${n===1?"":"s"}${avg?` · solo rating ${avg}`:""}${n<5?" · short":""}</div>
       ${t.booked.map(p=>`<div class="pl"><span>${escA(p)}</span></div>`).join("")}
-      ${mine.map(a=>`<div class="pl"><span>${escA(a.name)} <span style="color:var(--grey)">${escA(a.position)}${a.rating?" · "+a.rating:""}</span></span><select data-moveto="${a.id}" data-sid="${s.id}" aria-label="Move ${escA(a.name)}">${opts(t.key)}</select></div>`).join("")}
+      ${mine.map(a=>`<div class="pl"><span>${escA(a.name)} <span style="color:var(--silver)">${escA(a.position)}${a.rating?" · "+a.rating:""}</span></span><select data-moveto="${a.id}" data-sid="${s.id}" aria-label="Move ${escA(a.name)}">${opts(t.key)}</select></div>`).join("")}
     </div>`;};
   const loose=L.unplaced_ids.map(id=>byId.get(id)).filter(Boolean);
   return `<div class="tb"><h4>Solo players (${solos.length})</h4>
     <div class="hint">Rate 1 (new) to 5 (gun). Only you see this.${unrated?` ${unrated} not rated yet, counted as a 3.`:""}</div>
-    ${solos.map(a=>`<div class="solo"><span>${escA(a.name)}<small>${escA(a.position||"No position")} · ${escA(a.mobile)}</small></span>${rate(a)}<button class="delbtn" data-rmsolo="${a.id}" data-sid="${s.id}">Remove</button></div>`).join("")||'<div class="hint">No solos yet.</div>'}
+    ${solos.map(a=>`<div class="solo"><span>${escA(a.name)}<small>${escA(a.position||"No position")} · ${escA(a.mobile)}</small></span>${rate(a)}<button class="util danger" data-rmsolo="${a.id}" data-sid="${s.id}">Remove</button></div>`).join("")||'<div class="hint">No solos yet.</div>'}
     <h4 style="margin-top:18px;">Teams</h4>
-    <div class="hint">${L.released?"These teams are up on the open run page.":s.signups_open?"Sign-ups are still open. They close 6 PM the day before, or close them early above.":"Sign-ups are closed. Build the teams, tweak them, then announce."}</div>
+    <div class="hint">${L.released?"These teams are up on the open run page.":s.signups_open?"Sign-ups are still open. They close 6 PM the day before, or close them early in Run settings.":"Sign-ups are closed. Build the teams, tweak them, then announce."}</div>
     ${L.built?`<div class="tb-grid">${L.teams.map(teamCard).join("")}</div>${loose.length?`<div class="tb-warn">No team yet:</div>${loose.map(a=>`<div class="solo"><span>${escA(a.name)}<small>${escA(a.position)}</small></span><select data-moveto="${a.id}" data-sid="${s.id}" aria-label="Place ${escA(a.name)}">${opts("")}</select></div>`).join("")}`:""}`:""}
     <div class="bar" style="margin-top:12px;">
       ${L.released?`<button class="util" data-release="0" data-sid="${s.id}">Take teams down</button>`
-        :`<button class="util" data-build="${s.id}">${L.built?"Reshuffle":"Build teams"}</button>${L.built?`<button class="util" data-release="1" data-sid="${s.id}" style="background:#FF7B1C;color:#1C040B;">Announce teams on the site</button>`:""}`}
+        :`<button class="util" data-build="${s.id}">${L.built?"Reshuffle":"Build teams"}</button>${L.built?`<button class="util go" data-release="1" data-sid="${s.id}" >Announce teams on the site</button>`:""}`}
     </div></div>`;
 }
-// ---- Code Black: solo players and paying on the spot ----
-function soloBuilder(s){
-  const paid=s.free_agents.filter(a=>a.payment_status==="paid"), wait=paid.filter(a=>!a.approved), ok=paid.filter(a=>a.approved);
-  const room=s.teams.filter(t=>t.player_count<s.max_players_per_team), slots=s.max_teams-s.teams.length;
-  const who=a=>`<span>${escA(a.name)}<small>${[a.position,a.level,a.mobile,a.tap?"Paid by tap":""].filter(Boolean).map(escA).join(" · ")}</small></span>`;
-  const refund=(a,t)=>`<button class="delbtn" data-solorefund="${a.id}" data-sid="${s.id}" ${a.tap?'data-tap="1"':""}>${a.tap?"Remove":t}</button>`;
-  const pools=s.teams.filter(t=>t.solos.length);
-  const n=Math.min(Math.floor(ok.length/5),slots);
-  const hint=!slots?"All team spots are taken. You can still add solos to a team with room, or refund them.":ok.length<5?`${ok.length} approved. ${5-ok.length} more and you can lock in a team.`:`${ok.length} approved, enough for ${n} random team${n===1?"":"s"}.`;
-  return `<div class="tb bctb"><h4>Pay on the spot</h4>
-    <div class="hint">For an extra player at the run, $${s.price_per_head} each. <b>Tap:</b> take it in the Stripe app, then come back and add them. <b>Code:</b> they scan it, pay on their own phone and get added for you.</div>
-    <div class="spot">
-      <select data-spotteam="${s.id}" aria-label="Team"><option value="">Which team?</option>${room.map(t=>`<option value="${t.id}">${escA(t.name)} (${t.player_count})</option>`).join("")}<option value="solo">No team yet (solo)</option></select>
-      <input data-spotname="${s.id}" type="text" maxlength="40" placeholder="Player name" aria-label="Player name">
-      <input data-spotmobile="${s.id}" type="tel" maxlength="20" placeholder="Mobile (optional)" aria-label="Mobile">
-      <button class="util go" data-tapped="${s.id}">Tapped, add them</button>
-      <button class="util" data-spot="${s.id}">Show pay code</button>
-    </div></div>
-  ${paid.length||pools.length?`<div class="tb bctb"><h4>Solo players (${paid.length} waiting)</h4>
-    <div class="hint">$${s.solo_held} held. It joins the pot once they're in a team.</div>
-    ${wait.length?`<div class="tb-warn" style="color:#E8C27A">Needs your approval</div>${wait.map(a=>`<div class="solo two">${who(a)}<div class="acts"><button class="movebtn go" data-soloapprove="${a.id}" data-sid="${s.id}">Approve</button>${refund(a,"Decline + refund")}</div></div>`).join("")}`:""}
-    ${ok.length?`<div class="tb-warn" style="color:#E8C27A">Approved, no team yet</div>${ok.map(a=>`<div class="solo two">${who(a)}<div class="acts">${room.length?`<select data-soloplace="${a.id}" data-sid="${s.id}" aria-label="Put ${escA(a.name)} in a team"><option value="">Put in team…</option>${room.map(t=>`<option value="${t.id}">${escA(t.name)} (${t.player_count})</option>`).join("")}</select>`:""}${refund(a,"Refund")}</div></div>`).join("")}`:""}
-    ${paid.length?`<div class="hint" style="margin-top:12px;">${hint}</div>
-    <div class="bar" style="margin-top:0;">${n>0?`<button class="util go" data-solodraw="${s.id}">Lock in random team${n===1?"":"s"}</button>`:""}<button class="util" data-solorefundall="${s.id}">Refund everyone waiting</button></div>`:""}
-    ${pools.length?`<div class="tb-grid">${pools.map(t=>`<div class="tb-team"><div class="tn">${escA(t.name)}</div><div class="tm">${t.player_count} players · locked in</div>
-      ${t.solos.map(a=>`<div class="pl"><span>${escA(a.name)}</span><span style="color:var(--grey)">${escA(a.mobile)}</span></div>`).join("")}
-      <div class="bar" style="margin-top:10px;"><a class="util small go" style="text-decoration:none" href="${escA(smsLink(s,t))}">Text ${t.solos.length===1?"them":"the players"}</a>${t.is_auto_grouped?`<button class="util small" data-solorename="${t.id}" data-sid="${s.id}">New name</button><button class="util small" data-solobreak="${t.id}" data-sid="${s.id}">Break up</button>`:""}</div></div>`).join("")}</div>`:""}
-  </div>`:""}`;
-}
-// Opens a ready-written group text on Joe's phone. iPhones and Androids want different links.
-function smsLink(s,t){
-  const nums=t.solos.map(a=>a.mobile.replace(/[^\d+]/g,"")).filter(Boolean);
-  const msg=`THE DAILY BREAD · Code Black\nYou're in. Your team is ${t.name}: ${t.players.map(p=>p.name).join(", ")}.\n${fmtDate(s.date)}, ${s.start_time} to ${s.end_time}${s.location?`\n${s.location}`:""}\nKeep the address to yourself.`;
-  return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?`sms:/open?addresses=${nums.join(",")}&body=${encodeURIComponent(msg)}`:`sms:${nums.join(",")}?body=${encodeURIComponent(msg)}`;
-}
-async function soloAct(action,body){
-  const r=await api("admin-solo-"+action,body).catch(()=>({ok:false,error:"No connection. Try again."}));
-  if(r.ok){const i=SESSIONS.findIndex(x=>x.id===r.session.id);if(i>-1)SESSIONS[i]=r.session;}
-  toast(r.ok?r.note:r.error||"Couldn't save"); render();
-}
-let _armed={};
-function twice(key,msg){ // tap again within 4s to go ahead
-  if(_armed.key===key&&Date.now()-_armed.at<4000){_armed={};return true;}
-  _armed={key,at:Date.now()};toast(msg);return false;
-}
-async function spotPay(id,btn){
-  const g=n=>document.querySelector(`[data-spot${n}="${id}"]`);
-  const teamId=g("team").value, name=g("name").value.trim();
-  if(!teamId||!name){toast(teamId?"Type the player's name":"Pick a team");return;}
-  btn.disabled=true;
-  const r=await fetch("/api/spot",{method:"POST",headers:{"content-type":"application/json","x-admin-key":KEY},body:JSON.stringify({id,teamId,name,mobile:g("mobile").value.trim()})}).then(x=>x.json()).catch(()=>({ok:false,error:"No connection. Try again."}));
-  btn.disabled=false;
-  if(!r.ok){toast(r.error||"Couldn't make the code");return;}
-  const s=SESSIONS.find(x=>x.id===id), team=s.teams.find(t=>t.id===+teamId);
-  const ov=document.createElement("div"); ov.id="payov";
-  ov.innerHTML=`<div class="box"><h3>${escA(name)} · $${r.amount}</h3><p>${team?"Joining "+escA(team.name):"Solo player"}. Scan with a phone camera to pay.</p>
-    <div class="qr">${r.qr}</div><div class="state" role="status">Waiting for payment…</div>
-    <div class="bar"><button class="util" id="pay-share">Send link instead</button><button class="util" id="pay-close">Close</button></div></div>`;
-  document.body.appendChild(ov);
-  let open=true;
-  const close=()=>{open=false;ov.remove();load();};
-  ov.querySelector("#pay-close").onclick=close;
-  ov.querySelector("#pay-share").onclick=async e=>{
-    try{ if(navigator.share){await navigator.share({text:`${name}, pay $${r.amount} for The Daily Bread: ${r.link}`});return;} }catch(x){ if(x&&x.name==="AbortError")return; }
-    try{await navigator.clipboard.writeText(r.link);e.target.textContent="Link copied";}catch(x){e.target.textContent=r.link;}
-  };
-  while(open){
-    await new Promise(z=>setTimeout(z,3000));
-    if(!open||document.hidden)continue;
-    const p=await fetch("/api/create-checkout?cs="+encodeURIComponent(r.cs)).then(async x=>({code:x.status,...await x.json()})).catch(()=>({}));
-    const st=ov.querySelector(".state");
-    if(p.ok){st.textContent=`Paid. ${name} is in`;st.classList.add("ok");ov.querySelector("#pay-share").remove();ov.querySelector("#pay-close").textContent="Done";return;}
-    if(p.code===409){st.textContent="The team filled up first, so they've been refunded.";return;}
-  }
-}
 
-async function openAct(action,body,done){
-  const r=await api("admin-open-"+action,body);
-  if(r.ok){const i=SESSIONS.findIndex(x=>x.id===r.session.id);if(i>-1)SESSIONS[i]=r.session;toast(done||"Saved");}
-  else toast(r.error||"Couldn't save");
-  render();
+// ---- The run ----
+function teamsCard(s){
+  const bc=s.tier==="blackcode";
+  return `<div class="card"><div class="h"><h2>Teams</h2><b>${s.teams.length} of ${s.max_teams}</b></div>
+  ${s.teams.map(t=>`<details class="team" data-k="t${t.id}"><summary><span>${escA(t.name)}${t.is_auto_grouped?'<i class="tag" style="font-style:normal">Solos</i>':""}<small>${t.is_auto_grouped?"Random team":escA(t.captain_name)} · ${money(t.amount_paid)}${t.payment_status==="paid"?"":" · marked unpaid"}</small></span><em>${t.player_count}/${s.max_players_per_team}</em></summary>
+    <ul>${t.players.map(p=>{const so=t.solos.find(a=>a.name===p.name);return `<li>${escA(p.name)}${so?.mobile?`<a href="tel:${phone(so.mobile)}">${escA(so.mobile)}</a>`:""}</li>`;}).join("")}</ul>
+    <div class="bar">${t.solos.length?`<a class="util go" href="${escA(smsLink(s,t))}">Text the solo${t.solos.length===1?"":"s"}</a>`:""}${t.captain_mobile?`<a class="util" href="tel:${phone(t.captain_mobile)}">Call captain</a><a class="util" href="sms:${phone(t.captain_mobile)}">Text captain</a>`:""}
+      ${t.is_auto_grouped&&bc?`<button class="util" data-solorename="${t.id}">New name</button><button class="util danger" data-solobreak="${t.id}">Break up</button>`:""}
+      <button class="util" data-tpay="${t.id}" data-cur="${t.payment_status}">Mark ${t.payment_status==="paid"?"unpaid":"paid"}</button><button class="util" data-move="${t.id}">Move</button>${t.is_auto_grouped&&bc?"":`<button class="util danger" data-del="${t.id}">Delete</button>`}</div></details>`).join("")||'<p class="empty">No teams yet. They show up here as soon as they pay.</p>'}</div>`;
 }
-let _rmArmed=null;
-
+const opt=(v,cur)=>`<option ${v===cur?"selected":""}>${v}</option>`;
+const num=(s,k,l)=>`<div class="f"><label for="s-${k}">${l}</label><input id="s-${k}" type="number" inputmode="decimal" min="0" data-set="${k}" value="${escA(s[k]??0)}"></div>`;
+const tog=(k,on,t,d="")=>`<label class="tog"><span><b>${t}</b>${d?`<small>${d}</small>`:""}</span><input type="checkbox" role="switch" data-set="${k}" ${on?"checked":""}><i></i></label>`;
+function settingsCard(s){
+  const bc=s.tier==="blackcode", times=c=>[...new Set([c,...TIMES])].map(t=>opt(t,c)).join("");
+  return `<details class="card" data-k="set"><summary><h2>Run settings</h2></summary>
+    <div class="grid" style="margin-top:12px">
+      <div class="f wide"><label for="s-loc">Location${s.location_lat!=null?" (pinned on the map)":""}</label><div class="places"><input id="s-loc" autocomplete="off" value="${escA(s.location||"")}" placeholder="Start typing a venue or address"></div></div>
+      <div class="f ${bc?"":"wide"}"><label for="s-date">Date</label><input id="s-date" type="date" data-set="date" value="${escA(s.date)}"></div>
+      ${bc?`<div class="f"><label for="s-code">Access code</label><input id="s-code" type="text" autocomplete="off" data-set="code" value="${escA(s.code)}"></div>`:""}
+      <div class="f"><label for="s-start">Start</label><select id="s-start" data-set="start_time">${times(s.start_time)}</select></div>
+      <div class="f"><label for="s-end">End</label><select id="s-end" data-set="end_time">${times(s.end_time)}</select></div>
+      ${num(s,"court_hire","Court hire ($)")}${bc?num(s,"admin_fee","Admin fee ($)"):num(s,"per_player_cut","Your cut per player ($)")+num(s,"ref_cost","Refs ($)")}
+      ${num(s,"max_teams","Max teams")}${num(s,"max_players_per_team","Max players per team")}
+    </div>
+    <div style="margin-top:12px">${tog("visible",!s.hidden,"Show this run on the site")}${tog("pot_visible",s.pot_visible,"Show the live pot")}
+    ${bc?"":tog("door_entry",s.door_entry,"Players pay venue entry at the door","No court hire comes out of the pot.")+tog("signups_closed",s.signups_closed,"Close sign-ups now")}</div>
+    <div class="bar"><button class="util" data-exportcsv>Download player list</button><button class="util danger" data-delsession>Delete run</button></div></details>`;
+}
 function render(){
   renderChamps();
-  const cont=document.getElementById("sessionlist");
-  if(!SESSIONS.length){cont.innerHTML='<div class="empty-row">No sessions yet.</div>';return;}
-  cont.innerHTML=SESSIONS.map(s=>{
-    const bc=s.tier==="blackcode";
-    const teamRows=s.teams.map(t=>`<tr>
-        <td>${escA(t.name)}${t.is_auto_grouped?'<span class="badge-agent">SOLO</span>':''}</td>
-        <td>${escA(t.captain_name)}</td>
-        <td>${escA(t.captain_mobile)}</td>
-        <td>${t.player_count}</td>
-        <td>$${Number(t.amount_paid).toFixed(2)}</td>
-        <td><button class="pbtn ${t.payment_status}" data-tpay="${t.id}" data-sid="${s.id}" data-cur="${t.payment_status}">${t.payment_status==='paid'?'Paid':'Unpaid'}</button></td>
-        <td><button class="movebtn" data-move="${t.id}" data-sid="${s.id}" data-mname="${escA(t.name)}">Move</button><button class="delbtn" data-del="${t.id}" data-sid="${s.id}">Delete</button></td>
-      </tr>`).join("");
-    const agentRows=(bc?[]:s.free_agents||[]).map(a=>`<tr>
-        <td>(solo)</td>
-        <td>${escA(a.name)}</td>
-        <td>${escA(a.mobile)}</td>
-        <td>1</td>
-        <td>$${Number(a.amount_paid).toFixed(2)}</td>
-        <td><button class="pbtn ${a.payment_status}" data-apay="${a.id}" data-sid="${s.id}" data-cur="${a.payment_status}">${a.payment_status==='paid'?'Paid':'Unpaid'}</button></td>
-        <td>—</td>
-      </tr>`).join("");
-    const rows=teamRows+agentRows;
-    return `<div class="session-card ${bc?'blackcode':'openrun'} ${s.hidden?'is-hidden':''}">
-      <div class="sc-head">
-        <div>
-          <div class="sc-title">${fmtDate(s.date)} · ${s.start_time}–${s.end_time}${s.hidden?'<span class="hidden-badge">HIDDEN</span>':''}</div>
-          <div class="sc-meta">${s.players_count}/${s.capacity} players · ${s.teams_count} team${s.teams_count===1?'':'s'}${bc?' · code: '+escA(s.code):''}</div>
-        </div>
-        <div class="sc-tier ${bc?'blackcode':'open'}">${bc?'CODE BLACK':'OPEN RUN'}</div>
-      </div>
-      <div class="sc-row">
-        <div class="sc-field">Location <span class="places"><input class="wide" data-loc="${s.id}" autocomplete="off" value="${escA(s.location||'')}"></span>${s.location_lat!=null?'<span title="Pinned on the map" style="color:var(--green)">📍</span>':''}</div>
-        <div class="sc-field">Court Hire $<input data-hire="${s.id}" value="${s.court_hire}"></div>
-        ${bc?`<div class="sc-field">Admin Fee $<input data-fee="${s.id}" value="${s.admin_fee}"></div>`:`<div class="sc-field">Your cut per player $<input data-cut="${s.id}" value="${s.per_player_cut}"></div><div class="sc-field">Refs $<input data-refs="${s.id}" value="${s.ref_cost}"></div>`}
-        <div class="sc-field">Max Teams <input data-maxteams="${s.id}" value="${s.max_teams}"></div>
-        <div class="sc-field">Per Team <input data-maxplayers="${s.id}" value="${s.max_players_per_team}"></div>
-      </div>
-      ${crownRow(s)}
-      <label class="pot-toggle" style="margin-top:10px;"><input type="checkbox" data-show="${s.id}" ${s.hidden?'':'checked'}> Show this run on the ${bc?'main':'open run'} page</label>
-      ${bc?'':`<label class="pot-toggle" style="margin-top:8px;"><input type="checkbox" data-door="${s.id}" ${s.door_entry?'checked':''}> Players pay venue entry at the door (no court hire out of the pot)</label>
-      <label class="pot-toggle" style="margin-top:8px;"><input type="checkbox" data-closed="${s.id}" ${s.signups_closed?'checked':''}> Close sign-ups now</label>`}
-      <div class="pot-line">Pot on the site: <b>$${Number(s.collected).toFixed(2)}</b> (collected so far, excludes fees)</div>
-      <div class="pot-line" style="margin-top:4px;">Winners get about: <b>$${Number(s.pot).toFixed(2)}</b> (after $${s.court_hire_used} court${Number(s.court_hire)>0||s.door_entry?'':bc?' (est. $67/hr)':' (est.)'} − ${bc?`$${s.admin_fee} admin`:`$${s.per_player_cut*s.players_count} your cut${s.ref_cost?` − $${s.ref_cost} refs`:''}`})</div>
-      <label class="pot-toggle" style="margin-top:8px;"><input type="checkbox" data-potvis="${s.id}" ${s.pot_visible?'checked':''}> Show live pot on the ${bc?'landing':'open run'} page</label>
-      ${bc?soloBuilder(s):teamBuilder(s)}
-      <table><thead><tr><th>Team</th><th>Captain</th><th>Mobile</th><th>Players</th><th>Paid</th><th>Status</th><th></th></tr></thead>
-      <tbody>${rows||'<tr><td colspan="7" class="empty-row">No teams or players yet</td></tr>'}</tbody></table>
-      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
-        <span class="del-session" data-delsession="${s.id}">Delete Session</span>
-        <button class="util small" data-exportcsv="${s.id}">Export CSV</button>
-      </div>
-    </div>`;
-  }).join("");
-
-  // bind session field edits (autosave on change)
-  cont.querySelectorAll("[data-loc]").forEach(i=>{
-    attachPlaces(i,p=>saveSession(i.dataset.loc,{location:p.label,location_lat:p.lat,location_lon:p.lon}));
-    i.onchange=()=>setTimeout(()=>{ if(i.dataset.picked){delete i.dataset.picked;return;} saveSession(i.dataset.loc,{location:i.value.trim()}); },250);
-  });
-  cont.querySelectorAll("[data-crown]").forEach(b=>b.onclick=()=>{
-    const sel=cont.querySelector(`[data-crownpick="${b.dataset.crown}"]`);
-    if(!sel.value){toast("Pick the winning team first");return;}
-    crown(/^[tp]/.test(sel.value)?{sessionId:+b.dataset.crown,lineupKey:sel.value}:{sessionId:+b.dataset.crown,teamId:+sel.value});
-  });
-  cont.querySelectorAll("[data-uncrown]").forEach(b=>b.onclick=()=>uncrown(+b.dataset.uncrown));
-  cont.querySelectorAll("[data-show]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.show,{hidden:!e.target.checked}));
-  cont.querySelectorAll("[data-hire]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.hire,{court_hire:+e.target.value||0}));
-  cont.querySelectorAll("[data-fee]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.fee,{admin_fee:+e.target.value||0}));
-  const on=(sel,ev,fn)=>cont.querySelectorAll(sel).forEach(el=>el[ev]=()=>fn(el));
-  on("[data-cut]","onchange",i=>saveSession(i.dataset.cut,{per_player_cut:+i.value||0}));
-  on("[data-refs]","onchange",i=>saveSession(i.dataset.refs,{ref_cost:+i.value||0}));
-  on("[data-door]","onchange",i=>saveSession(i.dataset.door,{door_entry:i.checked}));
-  on("[data-closed]","onchange",i=>saveSession(i.dataset.closed,{signups_closed:i.checked}));
-  on("[data-rate]","onchange",i=>openAct("rate",{id:+i.dataset.sid,agentId:+i.dataset.rate,rating:+i.value}));
-  on("[data-moveto]","onchange",i=>openAct("move",{id:+i.dataset.sid,agentId:+i.dataset.moveto,to:i.value},"Moved"));
-  on("[data-tname]","onchange",i=>openAct("name",{id:+i.dataset.sid,key:i.dataset.tname,name:i.value}));
-  on("[data-newname]","onclick",b=>openAct("name",{id:+b.dataset.sid,key:b.dataset.newname},"New name"));
-  on("[data-build]","onclick",b=>openAct("build",{id:+b.dataset.build},"Teams built"));
-  on("[data-release]","onclick",b=>openAct("release",{id:+b.dataset.sid,released:b.dataset.release==="1"},b.dataset.release==="1"?"Teams are up":"Teams taken down"));
-  on("[data-soloapprove]","onclick",b=>soloAct("approve",{id:+b.dataset.sid,agentId:+b.dataset.soloapprove}));
-  on("[data-soloplace]","onchange",i=>i.value&&soloAct("place",{id:+i.dataset.sid,agentId:+i.dataset.soloplace,teamId:+i.value}));
-  on("[data-solodraw]","onclick",b=>soloAct("draw",{id:+b.dataset.solodraw}));
-  on("[data-solorename]","onclick",b=>soloAct("rename",{id:+b.dataset.sid,teamId:+b.dataset.solorename}));
-  on("[data-solobreak]","onclick",b=>twice("b"+b.dataset.solobreak,"Tap again to break the team up")&&soloAct("break",{id:+b.dataset.sid,teamId:+b.dataset.solobreak}));
-  on("[data-solorefund]","onclick",b=>twice("r"+b.dataset.solorefund,b.dataset.tap?"Refund them in the Stripe app first, then tap again":"Tap again to send the refund")&&soloAct("refund",{id:+b.dataset.sid,agentId:+b.dataset.solorefund}));
-  on("[data-solorefundall]","onclick",b=>twice("a"+b.dataset.solorefundall,"Tap again to refund everyone waiting")&&soloAct("refund",{id:+b.dataset.solorefundall,all:true}));
-  on("[data-tapped]","onclick",b=>{
-    const id=b.dataset.tapped, g=n=>cont.querySelector(`[data-spot${n}="${id}"]`).value.trim(), teamId=g("team"), name=g("name");
-    if(!teamId||!name){toast(teamId?"Type the player's name":"Pick a team");return;}
-    if(twice("t"+id+teamId+name,"Did Stripe say it went through? Tap again to add them"))soloAct("tapped",{id:+id,teamId,name,mobile:g("mobile")});
-  });
-  on("[data-spot]","onclick",b=>spotPay(+b.dataset.spot,b));
-  on("[data-rmsolo]","onclick",b=>{
-    if(!_rmArmed||_rmArmed.id!==b.dataset.rmsolo||Date.now()-_rmArmed.at>4000){_rmArmed={id:b.dataset.rmsolo,at:Date.now()};toast("Tap remove again. Refund them in Stripe yourself");return;}
-    _rmArmed=null;openAct("remove-solo",{id:+b.dataset.sid,agentId:+b.dataset.rmsolo},"Removed");
-  });
-  cont.querySelectorAll("[data-maxteams]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.maxteams,{max_teams:+e.target.value||5}));
-  cont.querySelectorAll("[data-maxplayers]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.maxplayers,{max_players_per_team:+e.target.value||7}));
-  cont.querySelectorAll("[data-potvis]").forEach(i=>i.onchange=e=>saveSession(e.target.dataset.potvis,{pot_visible:e.target.checked}));
-
-  cont.querySelectorAll("[data-tpay]").forEach(b=>b.onclick=async()=>{
-    const next=b.dataset.cur==="paid"?"unpaid":"paid";
-    await api("admin-set-payment",{sessionId:+b.dataset.sid,teamId:+b.dataset.tpay,status:next});
-    load();
-  });
-  cont.querySelectorAll("[data-apay]").forEach(b=>b.onclick=async()=>{
-    const next=b.dataset.cur==="paid"?"unpaid":"paid";
-    await api("admin-set-payment",{sessionId:+b.dataset.sid,freeAgentId:+b.dataset.apay,status:next});
-    load();
-  });
-  cont.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
-    if(!confirm("Delete this team?"))return;
-    await api("admin-delete-team",{sessionId:+b.dataset.sid,teamId:+b.dataset.del});
-    load();
-  });
-  cont.querySelectorAll("[data-delsession]").forEach(b=>b.onclick=async()=>{
-    if(!confirm("Delete this entire session? This removes all teams and bookings."))return;
-    await api("admin-delete-session",{id:+b.dataset.delsession});
-    load();
-  });
-  cont.querySelectorAll("[data-exportcsv]").forEach(b=>b.onclick=async()=>{
-    const r=await api("admin-export-csv",{id:+b.dataset.exportcsv});
-    if(!r.ok){toast(r.error||"Couldn't export.");return;}
-    const cols=["team","player","position","captain","mobile","payment_status","amount_paid"];
-    const esc=v=>{const s=(v===undefined||v===null)?"":String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
-    const csv=[cols.join(",")].concat(r.rows.map(row=>cols.map(c=>esc(row[c])).join(","))).join("\n");
-    const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement("a");
-    a.href=url;a.download="daily-bread-session-"+b.dataset.exportcsv+".csv";
-    document.body.appendChild(a);a.click();document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  });
-  cont.querySelectorAll("[data-move]").forEach(b=>b.onclick=()=>openMove(+b.dataset.move,+b.dataset.sid,b.dataset.mname));
+  const t=today(), up=SESSIONS.filter(s=>(s.date||"9")>=t).sort((a,b)=>(a.date||"").localeCompare(b.date||"")), past=SESSIONS.filter(s=>(s.date||"9")<t).sort((a,b)=>b.date.localeCompare(a.date));
+  const all=[...up,...past];
+  if(!all.some(s=>s.id===CUR))CUR=all[0]?.id??null;
+  $("runs").innerHTML=all.map(s=>`<button class="${s.tier==="blackcode"?"":"openrun"}" data-run="${s.id}" aria-pressed="${s.id===CUR}">${fmtDate(s.date)}<small>${s.tier==="blackcode"?"Code Black":"Open run"}${s.date<t?" · done":s.hidden?" · hidden":""}</small></button>`).join("");
+  $("runs").querySelectorAll("button").forEach(b=>b.onclick=()=>{CUR=+b.dataset.run;$("run").innerHTML="";render();});
+  const s=all.find(x=>x.id===CUR), box=$("run");
+  if(!s){box.innerHTML='<div class="card"><p class="empty">No runs yet. Tap New run to make one.</p></div>';syncSwitches();return;}
+  const open=[...box.querySelectorAll("details[open]")].map(d=>d.dataset.k), bc=s.tier==="blackcode", n=Math.max(s.max_teams,s.teams.length);
+  const left=[["Collected",money(s.collected)],[`Court hire${Number(s.court_hire)>0||s.door_entry?"":" (estimate)"}`,"−"+money(s.court_hire_used)],...(bc?[["Admin fee","−"+money(s.admin_fee)]]:[["Your cut","−"+money(s.per_player_cut*s.players_count)],["Refs","−"+money(s.ref_cost)]]),["Winners get about",money(s.pot)]];
+  box.className=bc?"":"openrun";
+  box.innerHTML=`<div class="run"><div>
+    <div class="card potc"><div class="title"><div><h1>${fmtDate(s.date)}</h1><div class="meta">${escA(s.start_time)} to ${escA(s.end_time)}${s.location?`<br>${escA(s.location)}`:"<br>No location yet"}</div></div><span class="pill ${s.hidden?"off":""}">${s.hidden?"Hidden":bc?"Code Black":"Open run"}</span></div>
+      <div class="pot"><div class="n">${money(Math.round(s.collected))}</div><p>Winners get about<b>${money(s.pot)}</b></p></div>
+      <div class="slots">${Array.from({length:n},(_,i)=>{const x=s.teams[i];return `<div class="slot ${x?"on":""}" ${x?`title="${escA(x.name)}"`:""}><b>${x?x.player_count:i+1}</b>${x?"players":"Open"}</div>`;}).join("")}</div>
+      <details data-k="money" style="margin-top:10px"><summary><span style="color:var(--silver);font-size:14px">${plural(s.players_count,"player")} in. See the money</span></summary><dl class="money">${left.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl></details></div>
+    <div class="acts2">${bc?'<button class="util go big" data-pay>Take a payment</button>':""}<button class="util" data-invite>Copy invite</button>${bc?`<button class="util" data-codecopy>Code: ${escA(s.code)}</button>`:""}</div>
+    ${crownCard(s)}${bc?soloCard(s):`<div class="card">${teamBuilder(s)}</div>`}
+  </div><div>${teamsCard(s)}${settingsCard(s)}</div></div>`;
+  box.querySelectorAll("details").forEach(d=>d.open=open.includes(d.dataset.k));
+  syncSwitches();bind(s,box);
 }
-
-function escA(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-
+function bind(s,box){
+  const on=(sel,ev,fn)=>box.querySelectorAll(sel).forEach(el=>el[ev]=()=>fn(el)), id=s.id;
+  const team=x=>s.teams.find(t=>t.id===+x);
+  on("[data-pay]","onclick",()=>payForm(s));
+  on("[data-invite]","onclick",()=>copy(`THE DAILY BREAD · ${s.tier==="blackcode"?"Code Black":"Open run"}\n${fmtDate(s.date)}, ${s.start_time} to ${s.end_time}\n${location.origin}${s.tier==="blackcode"?`/\nCode: ${s.code}`:"/open-runs"}`,"Invite copied"));
+  on("[data-codecopy]","onclick",()=>copy(s.code,"Code copied"));
+  on("[data-uncrown]","onclick",b=>uncrown(+b.dataset.uncrown));
+  on("[data-crown]","onclick",()=>{const v=box.querySelector("[data-crownpick]").value;if(!v)return toast("Pick the winners first");crown(/^[tp]/.test(v)?{sessionId:id,lineupKey:v}:{sessionId:id,teamId:+v});});
+  // Settings save as soon as you change them
+  on("[data-set]","onchange",i=>{const k=i.dataset.set, v=i.type==="checkbox"?i.checked:i.type==="number"?+i.value||0:i.value.trim();if(!v&&/date|code/.test(k))return render();saveSession(id,k==="visible"?{hidden:!v}:{[k]:v});});
+  const loc=box.querySelector("#s-loc");
+  attachPlaces(loc,p=>saveSession(id,{location:p.label,location_lat:p.lat,location_lon:p.lon}));
+  loc.onchange=()=>setTimeout(()=>{if(loc.dataset.picked){delete loc.dataset.picked;return;}saveSession(id,{location:loc.value.trim()});},250);
+  // Solos
+  on("[data-soloapprove]","onclick",b=>soloAct("approve",{agentId:+b.dataset.soloapprove}));
+  on("[data-soloplace]","onchange",i=>i.value&&soloAct("place",{agentId:+i.dataset.soloplace,teamId:+i.value}));
+  on("[data-solodraw]","onclick",b=>{b.disabled=true;soloAct("draw",{});});
+  on("[data-solorename]","onclick",b=>soloAct("rename",{teamId:+b.dataset.solorename}));
+  on("[data-solobreak]","onclick",b=>twice("b"+b.dataset.solobreak,"Tap again to break the team up")&&soloAct("break",{teamId:+b.dataset.solobreak}));
+  on("[data-solorefund]","onclick",b=>twice("r"+b.dataset.solorefund,b.dataset.tap?"Refund them in the Stripe app first, then tap again":"Tap again to send the refund")&&soloAct("refund",{agentId:+b.dataset.solorefund}));
+  on("[data-solorefundall]","onclick",()=>twice("all"+id,"Tap again to refund everyone waiting")&&soloAct("refund",{all:true}));
+  // Open run builder
+  on("[data-rate]","onchange",i=>openAct("rate",{id,agentId:+i.dataset.rate,rating:+i.value}));
+  on("[data-moveto]","onchange",i=>openAct("move",{id,agentId:+i.dataset.moveto,to:i.value},"Moved"));
+  on("[data-tname]","onchange",i=>openAct("name",{id,key:i.dataset.tname,name:i.value}));
+  on("[data-newname]","onclick",b=>openAct("name",{id,key:b.dataset.newname},"New name"));
+  on("[data-build]","onclick",()=>openAct("build",{id},"Teams built"));
+  on("[data-release]","onclick",b=>openAct("release",{id,released:b.dataset.release==="1"},b.dataset.release==="1"?"Teams are up":"Teams taken down"));
+  on("[data-rmsolo]","onclick",b=>twice("rm"+b.dataset.rmsolo,"Refund them in Stripe yourself, then tap again")&&openAct("remove-solo",{id,agentId:+b.dataset.rmsolo},"Removed"));
+  // Teams
+  on("[data-tpay]","onclick",async b=>{const r=await api("admin-set-payment",{sessionId:id,teamId:+b.dataset.tpay,status:b.dataset.cur==="paid"?"unpaid":"paid"});toast(r.ok?"Saved":r.error);load();});
+  on("[data-del]","onclick",async b=>{if(!twice("d"+b.dataset.del,`Tap again to delete ${team(b.dataset.del).name}. Refund them in Stripe yourself`))return;const r=await api("admin-delete-team",{sessionId:id,teamId:+b.dataset.del});toast(r.ok?"Team deleted":r.error);load();});
+  on("[data-move]","onclick",b=>openMove(+b.dataset.move,id,team(b.dataset.move).name));
+  on("[data-delsession]","onclick",()=>{
+    const ov=sheet(`<h2>Delete this run?</h2><p class="hint">${fmtDate(s.date)}, with ${plural(s.teams.length,"team")} and ${plural(s.players_count,"player")}. This can't be undone, and it doesn't refund anyone.</p><button class="util danger" style="width:100%" id="dl-yes">Delete run</button><button class="util plain" data-close>Keep it</button>`);
+    ov.querySelector("#dl-yes").onclick=async()=>{const r=await api("admin-delete-session",{id});ov.close();toast(r.ok?"Run deleted":r.error);load();};
+  });
+  on("[data-exportcsv]","onclick",async()=>{
+    const r=await api("admin-export-csv",{id});if(!r.ok)return toast(r.error||"Couldn't export");
+    const cols=["team","player","position","captain","mobile","payment_status","amount_paid"], q=v=>{let x=String(v??"");if(/^[=+\-@]/.test(x)&&isNaN(x))x="'"+x;return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;};
+    const url=URL.createObjectURL(new Blob([[cols.join(","),...r.rows.map(w=>cols.map(c=>q(w[c])).join(","))].join("\n")],{type:"text/csv;charset=utf-8"}));
+    const a=document.createElement("a");a.href=url;a.download=`daily-bread-${s.date}.csv`;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+  });
+}
+async function openAct(action,body,done){const r=await api("admin-open-"+action,body);if(r.ok)swap(r.session);toast(r.ok?done||"Saved":r.error||"Couldn't save");render();}
+async function saveSession(id,fields){const r=await api("admin-update-session",{id:+id,...fields});if(r.ok)swap(r.session);toast(r.ok?"Saved":r.error||"Couldn't save");render();}
+function openMove(teamId,fromSessionId,name){
+  const rest=SESSIONS.filter(s=>s.id!==fromSessionId);
+  const ov=sheet(`<h2>Move ${escA(name)}</h2><p class="hint">They keep their players and payment.</p><div class="f"><label for="mv">To which run?</label><select id="mv"><option value="">Pick a run</option>${rest.map(s=>`<option value="${s.id}">${fmtDate(s.date)}, ${s.start_time}, ${s.tier==="blackcode"?"Code Black":"Open run"} (${s.remaining} spots)</option>`).join("")}</select></div><button class="util go big" id="mv-go">Move team</button><button class="util plain" data-close>Cancel</button>`);
+  ov.querySelector("#mv-go").onclick=async()=>{const to=+ov.querySelector("#mv").value;if(!to)return toast("Pick a run first");const r=await api("admin-move-team",{fromSessionId,teamId,toSessionId:to});if(!r.ok)return toast(r.error||"Couldn't move them");ov.close();toast("Team moved");load();};
+}
 // ---- Time dropdowns: every 15 minutes, 6:00 AM to 11:45 PM ----
 function timeLabel(m){const h=Math.floor(m/60),mm=m%60;return `${(h%12)||12}:${String(mm).padStart(2,"0")} ${h<12?"AM":"PM"}`;}
 function timeToMin(t){const x=String(t).match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);if(!x)return -1;let h=+x[1]%12;if(/pm/i.test(x[3]))h+=12;return h*60+ +x[2];}
+const TIMES=Array.from({length:72},(_,i)=>timeLabel(360+i*15)).concat("12:00 AM");
 (()=>{
   const opts=[];for(let m=6*60;m<24*60;m+=15)opts.push(`<option>${timeLabel(m)}</option>`);
   const st=document.getElementById("cp-start"), en=document.getElementById("cp-end");
@@ -647,7 +646,7 @@ function attachPlaces(input,onPick){
   let list=null, timer=null, items=[], sel=-1, reqId=0;
   const close=()=>{if(list){list.remove();list=null;}sel=-1;};
   const pick=p=>{input.value=p.label;input.dataset.lat=p.lat;input.dataset.lon=p.lon;input.dataset.picked="1";close();
-    const pin=document.getElementById(input.id+"-pin"); if(pin)pin.textContent="📍 Pinned: tapping the address will open maps right on it";
+    const pin=document.getElementById(input.id+"-pin"); if(pin)pin.textContent="Pinned on the map";
     onPick&&onPick(p);};
   input.addEventListener("input",()=>{
     delete input.dataset.lat; delete input.dataset.lon;
@@ -677,41 +676,7 @@ function attachPlaces(input,onPick){
 }
 attachPlaces(document.getElementById("cp-loc"));
 
-async function saveSession(id,fields){
-  await api("admin-update-session",{id:+id,...fields});
-  toast("Saved");
-  load();
-}
 
-function openMove(teamId,fromSessionId,name){
-  const ov=document.createElement("div");
-  ov.id="moveov";
-  const otherSessions=SESSIONS.filter(s=>s.id!==fromSessionId);
-  ov.innerHTML=`<div class="move-box">
-    <h3 style="font-family:'Anton';font-size:15px;text-transform:uppercase;margin:0 0 4px;">Move ${escA(name)}</h3>
-    <div style="color:var(--grey);font-size:12px;">Move this team to another session</div>
-    <select id="move-target">
-      <option value="">Select session…</option>
-      ${otherSessions.map(s=>`<option value="${s.id}">${fmtDate(s.date)} · ${s.start_time} · ${s.tier==='blackcode'?'Code Black':'Open'} (${s.remaining} spots left)</option>`).join("")}
-    </select>
-    <div style="display:flex;gap:8px;margin-top:14px;">
-      <button class="util small" id="move-cancel" style="flex:1;">Cancel</button>
-      <button class="util small" id="move-confirm" style="flex:1;background:var(--orange);color:#0d0d0d;">Move</button>
-    </div>
-  </div>`;
-  document.body.appendChild(ov);
-  document.getElementById("move-cancel").onclick=()=>ov.remove();
-  document.getElementById("move-confirm").onclick=async()=>{
-    const toSessionId=+document.getElementById("move-target").value;
-    if(!toSessionId){alert("Select a destination session.");return;}
-    const r=await api("admin-move-team",{fromSessionId,teamId,toSessionId});
-    if(r.ok){ov.remove();toast("Team moved");load();}
-    else alert(r.error||"Couldn't move team.");
-  };
-}
-
-document.getElementById("refresh").onclick=load;
-document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>navigator.clipboard.writeText(location.origin+b.dataset.copy).then(()=>toast("Link copied"),()=>toast(location.origin+b.dataset.copy)));
 </script>
 </body>
 </html>
